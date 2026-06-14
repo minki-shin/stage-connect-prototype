@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#2B2230" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Stage" />
+<meta name="description" content="Stage Connect — 라이브 공연 캐스팅·대관·제작을 한 흐름으로 잇는 마켓플레이스" />
+<title>Stage Connect — 라이브 공연 마켓플레이스</title>
+
+<!--
+  ============================================================================
+  STAGE CONNECT — 프로토타입 (1단계: 디자인 시스템 + 홈)
+  ============================================================================
+  라이브 공연(연극·뮤지컬·콘서트)의 캐스팅·대관·제작을 한 흐름으로 잇는 양면 마켓.
+  · 바닐라 HTML/CSS/JS · 외부 의존성 0 · 해시 라우팅(#home …) · 데이터 미저장
+
+  ── 디자인 토큰 구조 ──────────────────────────────────────────────────────
+  COLOR   화이트 베이스 + 비비드 그라데이션(퍼플→핑크) + 장르 시그니처
+          연극=딥코랄  뮤지컬=바이올렛  콘서트=일렉트릭블루
+  TYPE    Pretendard 계열 / display→caption 스케일
+  SPACE   4px 베이스 스케일 (--sp-*)
+  RADIUS  --r-sm 10 / md 14 / lg 20 / xl 28 / full
+  SHADOW  --sh-1 hairline / sh-2 card / sh-3 float / sh-brand colored glow
+
+  ── 컴포넌트 키트 (.sc-* 클래스, 2·3단계가 그대로 재사용) ─────────────────
+  앱셸      .app / .topbar / .tabbar  (헤더·탭바 고정, 콘텐츠만 교체)
+  네비       .seg (세그먼트 탭) / .chip (필터 칩) / .chiprow
+  카드       .card (.card--cast / .card--venue / .card--actor / .card--show)
+  포스터     .poster (장르 그라데이션 + 글리프 플레이스홀더)
+  뱃지/태그  .badge (.badge--dday/genre/skill/verified/closed/conflict) / .tag
+  버튼       .btn (.btn--primary/ghost/tonal/block) / .iconbtn
+  폼         .field / .input / .select / .bottomsheet / .filechip
+  상태       .skeleton / .empty / .done
+  레이아웃    .section / .hscroll / .stepper
+  ============================================================================
+-->
+
+<style>
+/* ========================================================================
+   1. DESIGN TOKENS
+   ===================================================================== */
+:root{
+  /* — neutrals (따뜻한 페이퍼 베이스) — */
+  --white:#FFFFFF;
+  --bg:#F4F2EC;
+  --surface:#FFFFFF;
+  --surface-2:#FAF8F3;
+  --ink-900:#1F1C18;
+  --ink-700:#433E37;
+  --ink-600:#5E5851;
+  --ink-500:#857F75;
+  --ink-400:#ABA498;
+  --ink-300:#CDC7BB;
+  --line:#E5E0D6;
+  --line-2:#EEEAE1;
+
+  /* — brand (단정한 단일 플럼 액센트, 그라데이션 최소화) — */
+  --brand:#6E4F8E;
+  --brand-ink:#523A6C;
+  --brand-3:#8A5A7C;
+  --grad-brand:linear-gradient(155deg,#74518F 0%,#5C4276 100%);
+  --grad-brand-soft:linear-gradient(160deg,#F1ECF4 0%,#F4EEF1 100%);
+  --hero-bg:#2B2230;
+
+  /* — genre signature (낮은 채도로 단정하게) — */
+  --theater:#B64A41;          /* 연극 = 다운된 브릭 레드 */
+  --theater-ink:#8C342C;
+  --musical:#785096;          /* 뮤지컬 = 차분한 플럼 바이올렛 */
+  --musical-ink:#583A72;
+  --concert:#3C5B92;          /* 콘서트 = 슬레이트 인디고 블루 */
+  --concert-ink:#2B4068;
+
+  /* — status (muted) — */
+  --success:#3E8E5F;
+  --success-bg:#E7F1E9;
+  --warning:#B47C2A;
+  --warning-bg:#F6EEDD;
+  --danger:#BF4940;
+  --danger-bg:#F6E6E2;
+
+  /* — spacing (4px base) — */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px;
+  --sp-6:24px; --sp-8:32px; --sp-10:40px; --sp-12:48px; --sp-16:64px;
+
+  /* — radius — */
+  --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:28px; --r-full:999px;
+
+  /* — shadow — */
+  --sh-1:0 1px 2px rgba(21,19,28,.04), 0 0 0 1px var(--line);
+  --sh-2:0 4px 16px -4px rgba(21,19,28,.10), 0 1px 3px rgba(21,19,28,.05);
+  --sh-3:0 16px 40px -12px rgba(21,19,28,.20), 0 4px 12px rgba(21,19,28,.08);
+  --sh-brand:0 6px 18px -8px rgba(31,28,24,.20);
+
+  /* — type — */
+  --font:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
+
+  --app-max:1180px;
+  --topbar-h:56px;
+  --tabbar-h:64px;
+}
+
+/* ========================================================================
+   2. RESET / BASE
+   ===================================================================== */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--ink-900);
+  line-height:1.5;
+  letter-spacing:-.01em;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+img{display:block;max-width:100%;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+input,select,textarea{font-family:inherit;font-size:16px;}
+a{color:inherit;text-decoration:none;}
+::selection{background:rgba(123,47,247,.18);}
+.scroll-lock{overflow:hidden;}
+
+/* utilities */
+.muted{color:var(--ink-500);}
+.row{display:flex;align-items:center;}
+.gap-1{gap:var(--sp-1);} .gap-2{gap:var(--sp-2);} .gap-3{gap:var(--sp-3);} .gap-4{gap:var(--sp-4);}
+.grow{flex:1;}
+.mono{font-family:ui-monospace,'SF Mono',Menlo,monospace;}
+
+/* ========================================================================
+   3. APP SHELL  (헤더·탭바 고정, 콘텐츠만 교체 = PWA 앱 셸)
+   ===================================================================== */
+.app{
+  min-height:100vh;
+  max-width:var(--app-max);
+  margin:0 auto;
+  background:var(--bg);
+  position:relative;
+  box-shadow:0 0 0 1px var(--line-2);
+}
+/* top header */
+.topbar{
+  position:sticky; top:0; z-index:60;
+  height:var(--topbar-h);
+  display:flex; align-items:center; gap:var(--sp-3);
+  padding:0 var(--sp-4);
+  background:rgba(255,255,255,.82);
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+  border-bottom:1px solid var(--line-2);
+}
+.brand-logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.03em;}
+.brand-mark{
+  width:30px;height:30px;border-radius:9px;
+  background:var(--brand);
+  display:grid;place-items:center;color:#fff;
+  flex:none;
+}
+.brand-logo b{color:var(--brand-ink);}
+.topbar .spacer{flex:1;}
+.iconbtn{
+  width:40px;height:40px;border-radius:var(--r-full);
+  display:grid;place-items:center;color:var(--ink-700);
+  position:relative;transition:background .15s;
+}
+.iconbtn:hover{background:var(--line-2);}
+.dot-badge{
+  position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;
+  border-radius:var(--r-full);background:var(--brand-3);color:#fff;
+  font-size:10px;font-weight:700;display:grid;place-items:center;
+  border:2px solid var(--surface);
+}
+/* desktop top-nav (mobile 탭 → 데스크톱 상단 내비) */
+.topnav{display:none;gap:4px;}
+.topnav a{
+  padding:8px 14px;border-radius:var(--r-full);font-weight:600;font-size:14px;
+  color:var(--ink-600);transition:.15s;display:flex;align-items:center;gap:7px;
+}
+.topnav a svg{width:18px;height:18px;}
+.topnav a:hover{background:var(--line-2);color:var(--ink-900);}
+.topnav a.active{background:var(--brand);color:#fff;}
+
+/* content outlet */
+.outlet{
+  min-height:calc(100vh - var(--topbar-h));
+  padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 16px);
+}
+
+/* bottom tab bar */
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:60;
+  height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex;
+  background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+  border-top:1px solid var(--line);
+  max-width:var(--app-max);margin:0 auto;
+}
+.tabbar a{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--ink-400);font-size:11px;font-weight:600;min-height:44px;
+  transition:color .15s;position:relative;
+}
+.tabbar a svg{width:24px;height:24px;transition:transform .15s;}
+.tabbar a.active{color:var(--brand-ink);}
+.tabbar a.active svg{transform:translateY(-1px);}
+.tabbar a.active::before{
+  content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 3px 3px;
+  background:var(--brand);
+}
+
+/* ========================================================================
+   4. SECTIONS / LAYOUT
+   ===================================================================== */
+.section{padding:var(--sp-6) 0;}
+.section-head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 var(--sp-4);margin-bottom:var(--sp-4);gap:var(--sp-3);
+}
+.section-head h2{font-size:20px;font-weight:800;letter-spacing:-.03em;}
+.section-head .sub{font-size:13px;color:var(--ink-500);margin-top:2px;}
+.section-head .more{font-size:13px;font-weight:700;color:var(--brand-ink);display:flex;align-items:center;gap:2px;flex:none;}
+
+/* horizontal scroll rail */.hscroll{
+  display:flex;gap:var(--sp-3);overflow-x:auto;scroll-snap-type:x mandatory;
+  padding:0 var(--sp-4) var(--sp-2);-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.hscroll::-webkit-scrollbar{display:none;}
+.hscroll > *{scroll-snap-align:start;flex:none;}
+
+/* show grid (홈 이번 주 공연) */
+.showgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 var(--sp-4);}
+
+/* ========================================================================
+   5. TYPE SCALE
+   ===================================================================== */
+.t-display{font-size:34px;font-weight:800;line-height:1.12;letter-spacing:-.04em;}
+.t-h1{font-size:26px;font-weight:800;line-height:1.2;letter-spacing:-.035em;}
+.t-h2{font-size:20px;font-weight:800;letter-spacing:-.03em;}
+.t-h3{font-size:16px;font-weight:700;letter-spacing:-.02em;}
+.t-body{font-size:15px;font-weight:400;}
+.t-cap{font-size:13px;font-weight:500;}
+.t-micro{font-size:11px;font-weight:700;letter-spacing:.02em;}
+
+/* ========================================================================
+   6. BUTTONS
+   ===================================================================== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:48px;padding:0 20px;border-radius:var(--r-full);
+  font-weight:700;font-size:15px;letter-spacing:-.01em;
+  transition:transform .12s, box-shadow .15s, background .15s;white-space:nowrap;
+}
+.btn:active{transform:scale(.97);}
+.btn svg{width:18px;height:18px;}
+.btn--primary{background:var(--brand);color:#fff;box-shadow:none;}
+.btn--primary:hover{background:var(--brand-ink);}
+.btn--tonal{background:var(--grad-brand-soft);color:var(--brand-ink);}
+.btn--ghost{background:var(--surface);color:var(--ink-900);box-shadow:0 0 0 1.5px var(--line);}
+.btn--ghost:hover{box-shadow:0 0 0 1.5px var(--ink-300);}
+.btn--dark{background:var(--ink-900);color:#fff;}
+.btn--block{width:100%;}
+.btn--sm{height:38px;padding:0 14px;font-size:13px;}
+.btn[disabled]{opacity:.45;pointer-events:none;}
+
+/* ========================================================================
+   7. CHIPS / SEGMENTED TABS
+   ===================================================================== */
+.chiprow{display:flex;gap:var(--sp-2);overflow-x:auto;padding:0 var(--sp-4);scrollbar-width:none;}
+.chiprow::-webkit-scrollbar{display:none;}
+.chip{
+  flex:none;height:38px;padding:0 16px;border-radius:var(--r-full);
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:14px;font-weight:600;color:var(--ink-600);
+  background:var(--surface);box-shadow:0 0 0 1.5px var(--line);
+  transition:.15s;
+}
+.chip:hover{box-shadow:0 0 0 1.5px var(--ink-300);}
+.chip[aria-pressed="true"]{color:#fff;box-shadow:none;}
+.chip[aria-pressed="true"].chip--all{background:var(--ink-900);}
+.chip[aria-pressed="true"].chip--theater{background:var(--theater);}
+.chip[aria-pressed="true"].chip--musical{background:var(--musical);}
+.chip[aria-pressed="true"].chip--concert{background:var(--concert);}
+.chip .gd{width:8px;height:8px;border-radius:50%;}
+.chip--theater .gd{background:var(--theater);}
+.chip--musical .gd{background:var(--musical);}
+.chip--concert .gd{background:var(--concert);}
+.chip[aria-pressed="true"] .gd{background:rgba(255,255,255,.9);}
+
+.seg{
+  display:inline-flex;background:var(--line-2);border-radius:var(--r-full);padding:4px;gap:2px;
+}
+.seg button{
+  height:36px;padding:0 16px;border-radius:var(--r-full);
+  font-size:14px;font-weight:600;color:var(--ink-500);transition:.15s;white-space:nowrap;
+}
+.seg button.active{background:var(--surface);color:var(--ink-900);box-shadow:var(--sh-1);}
+
+/* ========================================================================
+   8. BADGES / TAGS
+   ===================================================================== */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;
+  border-radius:var(--r-full);font-size:11px;font-weight:700;letter-spacing:.01em;
+}
+.badge--dday{background:var(--ink-900);color:#fff;}
+.badge--dday.soon{background:var(--danger);}
+.badge--theater{background:rgba(182,74,65,.12);color:var(--theater-ink);}
+.badge--musical{background:rgba(120,80,150,.13);color:var(--musical-ink);}
+.badge--concert{background:rgba(60,91,146,.12);color:var(--concert-ink);}
+.badge--verified{background:var(--grad-brand-soft);color:var(--brand-ink);}
+.badge--closed{background:var(--ink-700);color:#fff;}
+.badge--conflict{background:var(--warning-bg);color:var(--warning);}
+.badge--success{background:var(--success-bg);color:var(--success);}
+.tag{
+  display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;
+  border-radius:var(--r-full);font-size:12px;font-weight:600;
+  background:var(--surface-2);color:var(--ink-600);box-shadow:0 0 0 1px var(--line);
+}
+.tag svg{width:13px;height:13px;color:var(--ink-400);}
+
+/* ========================================================================
+   9. POSTER / IMAGE PLACEHOLDER  (장르 그라데이션 + 글리프)
+   ===================================================================== */
+.poster{
+  position:relative;border-radius:var(--r-md);overflow:hidden;
+  background:var(--musical);isolation:isolate;
+}
+.poster.theater{background:var(--theater);}
+.poster.musical{background:var(--musical);}
+.poster.concert{background:var(--concert);}
+.poster::before{ /* 가독성용 하단 애문만 — 텍스처 제거 */
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(0,0,0,.34),rgba(0,0,0,0) 54%);
+}
+.poster .glyph{
+  position:absolute;right:-8px;bottom:-12px;color:rgba(255,255,255,.15);
+  width:96px;height:96px;
+}
+.poster .ptitle{
+  position:absolute;left:12px;bottom:11px;right:12px;z-index:2;color:#fff;
+  font-weight:800;font-size:15px;line-height:1.25;letter-spacing:-.02em;
+  text-shadow:0 1px 8px rgba(0,0,0,.28);
+}
+.poster .pmeta{position:absolute;left:12px;top:11px;right:12px;z-index:2;display:flex;justify-content:space-between;}
+
+/* ========================================================================
+   10. CARDS
+   ===================================================================== */
+.card{
+  background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-2);
+  overflow:hidden;transition:transform .15s, box-shadow .15s;text-align:left;width:100%;display:block;
+}
+.card:hover{transform:translateY(-3px);box-shadow:var(--sh-3);}
+.card:active{transform:translateY(-1px) scale(.995);}
+
+/* casting card */
+.card--cast{width:212px;}
+.card--cast .poster{aspect-ratio:3/4;}
+.card--cast .body{padding:12px 13px 14px;}
+.card--cast .title{font-weight:800;font-size:15px;line-height:1.3;letter-spacing:-.02em;}
+.card--cast .troupe{font-size:12.5px;color:var(--ink-500);margin-top:3px;}
+.card--cast .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+
+/* venue card */
+.card--venue{width:248px;}
+.card--venue .poster{aspect-ratio:16/10;}
+.card--venue .body{padding:12px 13px 14px;}
+.card--venue .title{font-weight:800;font-size:15px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:space-between;gap:6px;}
+.card--venue .sub{font-size:12.5px;color:var(--ink-500);margin-top:3px;}
+.card--venue .equip{display:flex;gap:6px;margin-top:11px;}
+.card--venue .equip .e{width:30px;height:30px;border-radius:9px;background:var(--surface-2);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;color:var(--ink-600);}
+.card--venue .equip .e svg{width:16px;height:16px;}
+.card--venue .price{font-weight:800;font-size:15px;letter-spacing:-.02em;}
+.card--venue .price small{font-weight:600;font-size:11.5px;color:var(--ink-400);}
+.rating{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;}
+.rating svg{width:13px;height:13px;color:#FFB020;}
+
+/* show card */
+.card--show .poster{aspect-ratio:5/7;}
+.card--show .body{padding:11px 12px 13px;}
+.card--show .title{font-weight:800;font-size:14.5px;letter-spacing:-.02em;line-height:1.3;}
+.card--show .info{font-size:12px;color:var(--ink-500);margin-top:5px;display:flex;align-items:center;gap:5px;}
+
+/* actor card (kit demo) */
+.card--actor{width:160px;text-align:center;padding:16px 12px;}
+.card--actor .ava{width:72px;height:72px;border-radius:50%;margin:0 auto 10px;}
+
+/* ========================================================================
+   11. STEPPER (홈 흐름 안내)
+   ===================================================================== */
+.stepper{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding:0 var(--sp-4);scrollbar-width:none;}
+.stepper::-webkit-scrollbar{display:none;}
+.step{flex:none;width:88px;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;}
+.step .ic{
+  width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:var(--ink-700);
+  background:var(--surface);box-shadow:var(--sh-1);position:relative;z-index:2;
+}
+.step .ic svg{width:24px;height:24px;}
+.step .lbl{font-size:13px;font-weight:700;margin-top:9px;}
+.step .num{font-size:10.5px;font-weight:700;color:var(--brand-ink);margin-top:2px;letter-spacing:.04em;}
+.step:not(:last-child)::after{
+  content:"";position:absolute;top:27px;left:50%;width:100%;height:2px;
+  background:repeating-linear-gradient(90deg,var(--ink-300) 0 4px,transparent 4px 9px);z-index:1;
+}
+
+/* ========================================================================
+   12. FORMS / BOTTOM SHEET
+   ===================================================================== */
+.field{margin-bottom:var(--sp-4);}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--ink-700);margin-bottom:7px;}
+.field label .req{color:var(--brand-3);}
+.input,.select,textarea.input{
+  width:100%;height:50px;padding:0 16px;border-radius:var(--r-md);
+  background:var(--surface);box-shadow:0 0 0 1.5px var(--line);
+  font-size:15px;color:var(--ink-900);transition:box-shadow .15s;outline:none;
+}
+textarea.input{height:auto;padding:14px 16px;resize:vertical;line-height:1.5;}
+.input:focus,.select:focus,textarea.input:focus{box-shadow:0 0 0 2px var(--brand);}
+.input::placeholder{color:var(--ink-400);}
+.select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237A7589' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+.filechip{
+  display:flex;align-items:center;gap:10px;height:54px;padding:0 16px;border-radius:var(--r-md);
+  background:var(--surface-2);box-shadow:0 0 0 1.5px dashed var(--line);
+  border:1.5px dashed var(--ink-300);color:var(--ink-500);font-size:14px;font-weight:600;
+}
+.filechip svg{width:20px;height:20px;color:var(--brand);}
+
+.sheet-scrim{
+  position:fixed;inset:0;z-index:80;background:rgba(21,19,28,.45);
+  opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(2px);
+}
+.sheet-scrim.open{opacity:1;pointer-events:auto;}
+.bottomsheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:81;
+  max-width:var(--app-max);margin:0 auto;
+  background:var(--surface);border-radius:24px 24px 0 0;
+  box-shadow:var(--sh-3);
+  transform:translateY(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);
+  max-height:90vh;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bottomsheet.open{transform:translateY(0);}
+.bottomsheet .grab{width:40px;height:4px;border-radius:2px;background:var(--ink-300);margin:10px auto 4px;flex:none;}
+.bottomsheet .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 12px;flex:none;}
+.bottomsheet .sheet-head h3{font-size:18px;font-weight:800;letter-spacing:-.03em;}
+.bottomsheet .sheet-body{padding:4px 20px 20px;overflow-y:auto;}
+.bottomsheet .sheet-foot{padding:14px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line-2);flex:none;background:var(--surface);}
+
+/* ========================================================================
+   13. STATES (skeleton / empty / done / toast)
+   ===================================================================== */
+.skeleton{position:relative;overflow:hidden;background:var(--line-2);border-radius:var(--r-md);}
+.skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+  animation:shimmer 1.3s infinite;}
+@keyframes shimmer{100%{transform:translateX(100%);}}
+
+.empty{text-align:center;padding:48px 28px;}
+.empty .art{width:96px;height:96px;border-radius:28px;margin:0 auto 18px;background:var(--grad-brand-soft);display:grid;place-items:center;color:var(--brand);}
+.empty .art svg{width:44px;height:44px;}
+.empty h3{font-size:17px;font-weight:800;margin-bottom:6px;}
+.empty p{font-size:14px;color:var(--ink-500);max-width:260px;margin:0 auto 18px;}
+
+.done{text-align:center;padding:40px 28px;}
+.done .check{width:84px;height:84px;border-radius:50%;margin:0 auto 20px;background:var(--success-bg);display:grid;place-items:center;color:var(--success);animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+.done .check svg{width:42px;height:42px;}
+@keyframes pop{0%{transform:scale(0);}100%{transform:scale(1);}}
+
+.toast-wrap{position:fixed;left:0;right:0;bottom:calc(var(--tabbar-h) + 20px);z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px;}
+.toast{
+  display:flex;align-items:center;gap:10px;max-width:420px;width:100%;
+  background:var(--ink-900);color:#fff;padding:14px 18px;border-radius:var(--r-md);
+  box-shadow:var(--sh-3);font-size:14px;font-weight:600;
+  transform:translateY(20px);opacity:0;transition:.3s;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast svg{width:20px;height:20px;color:#5BE6A0;flex:none;}
+
+/* ========================================================================
+   14. HERO (홈)
+   ===================================================================== */
+.hero{
+  position:relative;margin:var(--sp-4);border-radius:var(--r-lg);overflow:hidden;
+  background:var(--hero-bg);color:#F3EEE7;padding:34px 26px 30px;isolation:isolate;
+}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(120% 85% at 100% 0%,rgba(120,80,150,.42),transparent 60%);}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.01em;
+  color:#CBBED4;background:rgba(255,255,255,.07);padding:6px 12px;border-radius:var(--r-full);margin-bottom:18px;}
+.hero .eyebrow .d{width:6px;height:6px;border-radius:50%;background:var(--theater);}
+.hero h1{font-size:clamp(25px,7.4vw,31px);font-weight:800;line-height:1.22;letter-spacing:-.04em;}
+.hero h1 .ln{display:block;white-space:nowrap;}
+.hero h1 em{font-style:normal;color:#fff;box-shadow:inset 0 -10px 0 rgba(182,74,65,.55);}
+.hero p{font-size:14.5px;color:rgba(243,238,231,.74);margin-top:14px;line-height:1.55;max-width:30ch;}
+.hero .cta{display:flex;gap:10px;margin-top:24px;}
+.hero .btn--primary{background:#F3EEE7;color:#2B2230;box-shadow:none;}
+.hero .btn--ghost{background:transparent;color:#F3EEE7;box-shadow:inset 0 0 0 1.5px rgba(243,238,231,.32);}
+
+/* search pill on home */
+.searchpill{display:flex;align-items:center;gap:10px;margin:0 var(--sp-4) var(--sp-2);
+  height:48px;padding:0 16px;border-radius:var(--r-full);background:var(--surface);box-shadow:var(--sh-2);color:var(--ink-400);font-size:14.5px;font-weight:500;}
+.searchpill svg{width:20px;height:20px;color:var(--ink-500);}
+
+/* placeholder (준비 중) */
+.coming{display:grid;place-items:center;min-height:60vh;text-align:center;padding:40px;}
+.coming .ph{width:104px;height:104px;border-radius:30px;background:var(--grad-brand-soft);display:grid;place-items:center;color:var(--brand);margin-bottom:22px;}
+.coming .ph svg{width:48px;height:48px;}
+.coming h2{font-size:22px;font-weight:800;letter-spacing:-.03em;}
+.coming p{color:var(--ink-500);font-size:15px;margin-top:8px;max-width:300px;}
+.coming .tagpill{margin-top:18px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--brand-ink);background:var(--grad-brand-soft);padding:9px 16px;border-radius:var(--r-full);}
+
+/* ========================================================================
+   15. STYLE GUIDE PAGE
+   ===================================================================== */
+.sg{padding:var(--sp-4) var(--sp-4) var(--sp-12);}
+.sg-hero{border-radius:var(--r-lg);background:var(--hero-bg);color:#F3EEE7;padding:28px 24px;margin-bottom:var(--sp-6);}
+.sg-hero h1{font-size:26px;font-weight:800;letter-spacing:-.03em;}
+.sg-hero p{opacity:.85;margin-top:6px;font-size:14px;}
+.sg-block{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:22px;margin-bottom:var(--sp-4);}
+.sg-block > h3{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-400);margin-bottom:16px;}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;}
+.sw{border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1);}
+.sw .chip-color{height:64px;}
+.sw .meta{padding:8px 10px;}
+.sw .meta b{font-size:12.5px;font-weight:700;display:block;}
+.sw .meta span{font-size:11px;color:var(--ink-400);}
+.type-row{display:flex;align-items:baseline;gap:14px;padding:12px 0;border-bottom:1px solid var(--line-2);}
+.type-row:last-child{border:none;}
+.type-row .tg{font-size:11px;font-weight:700;color:var(--ink-400);width:84px;flex:none;font-family:ui-monospace,monospace;}
+.demo-grid{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+.tok-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:13px;}
+.tok-row:last-child{border:none;}
+.tok-row .swatch{border-radius:8px;background:var(--grad-brand);flex:none;box-shadow:var(--sh-1);}
+.tok-row code{font-family:ui-monospace,monospace;font-size:12px;color:var(--ink-500);margin-left:auto;}
+
+/* ========================================================================
+   15b. STAGE 2 — LISTS / DETAIL / FILTERS
+   ===================================================================== */
+/* page padding wrappers */
+.page{padding:var(--sp-4) var(--sp-4) var(--sp-8);}
+.detail{padding-bottom:var(--sp-12);}
+.dpad{padding:0 var(--sp-4);}
+
+/* sticky sub-header (탭/필터) */
+.subhead{position:sticky;top:var(--topbar-h);z-index:40;background:rgba(247,245,240,.92);
+  backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+  padding:12px 0 10px;border-bottom:1px solid var(--line-2);margin-bottom:var(--sp-4);}
+.subhead .seg-wrap{padding:0 var(--sp-4) 10px;overflow-x:auto;scrollbar-width:none;}
+.subhead .seg-wrap::-webkit-scrollbar{display:none;}
+.filterbar{display:flex;gap:8px;overflow-x:auto;padding:0 var(--sp-4);scrollbar-width:none;align-items:center;}
+.filterbar::-webkit-scrollbar{display:none;}
+.fchip{flex:none;height:34px;padding:0 13px;border-radius:var(--r-full);display:inline-flex;align-items:center;gap:5px;
+  font-size:13px;font-weight:600;color:var(--ink-600);background:var(--surface);box-shadow:0 0 0 1.5px var(--line);transition:.15s;}
+.fchip svg{width:14px;height:14px;color:var(--ink-400);}
+.fchip[aria-pressed="true"]{background:var(--ink-900);color:#fff;box-shadow:none;}
+.fchip[aria-pressed="true"] svg{color:#fff;}
+.fselect{flex:none;height:34px;padding:0 30px 0 13px;border-radius:var(--r-full);font-size:13px;font-weight:600;color:var(--ink-700);
+  background:var(--surface);box-shadow:0 0 0 1.5px var(--line);appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23857F75' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;}
+
+.rescount{padding:2px var(--sp-4) 14px;font-size:13px;color:var(--ink-500);font-weight:600;}
+.rescount b{color:var(--ink-900);}
+
+/* vertical list */
+.listcol{display:flex;flex-direction:column;gap:12px;padding:0 var(--sp-4);}
+
+/* list row card */
+.cardrow{display:flex;gap:13px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-2);
+  padding:12px;text-align:left;width:100%;transition:transform .15s,box-shadow .15s;align-items:stretch;}
+.cardrow:hover{transform:translateY(-2px);box-shadow:var(--sh-3);}
+.cardrow.dim{opacity:.62;}
+.cardrow .thumb{width:78px;flex:none;border-radius:var(--r-md);overflow:hidden;position:relative;}
+.cardrow.cast .thumb{aspect-ratio:3/4;}
+.cardrow.venue .thumb{width:104px;aspect-ratio:4/3;}
+.cardrow .info{flex:1;min-width:0;display:flex;flex-direction:column;}
+.cardrow .info .top{display:flex;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap;}
+.cardrow .info .ttl{font-weight:800;font-size:15.5px;letter-spacing:-.02em;line-height:1.25;}
+.cardrow .info .sub{font-size:12.5px;color:var(--ink-500);margin-top:3px;}
+.cardrow .info .foot{margin-top:auto;padding-top:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.cardrow .equip{display:flex;gap:5px;}
+.cardrow .equip .e{width:26px;height:26px;border-radius:7px;background:var(--surface-2);box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;color:var(--ink-600);}
+.cardrow .equip .e svg{width:14px;height:14px;}
+.cardrow .price{margin-left:auto;font-weight:800;font-size:14.5px;}
+.cardrow .price small{font-weight:600;font-size:11px;color:var(--ink-400);}
+
+/* map mock */
+.mapmock{position:relative;margin:0 var(--sp-4);height:340px;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--sh-2);
+  background:
+    linear-gradient(var(--line-2) 1px,transparent 1px) 0 0/100% 34px,
+    linear-gradient(90deg,var(--line-2) 1px,transparent 1px) 0 0/34px 100%,
+    var(--surface-2);}
+.mapmock .road{position:absolute;background:var(--line);}
+.mapmock .pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:2;}
+.mapmock .pin .dot{width:30px;height:30px;border-radius:50% 50% 50% 2px;transform:rotate(45deg);box-shadow:var(--sh-2);display:grid;place-items:center;}
+.mapmock .pin .dot svg{transform:rotate(-45deg);width:15px;height:15px;color:#fff;}
+.mapmock .pin .lab{margin-top:8px;background:var(--surface);padding:3px 8px;border-radius:var(--r-full);font-size:11px;font-weight:700;box-shadow:var(--sh-1);white-space:nowrap;}
+.mapmock .pin.theater .dot{background:var(--theater);}
+.mapmock .pin.musical .dot{background:var(--musical);}
+.mapmock .pin.concert .dot{background:var(--concert);}
+
+/* DETAIL: work header */
+.dhead{position:relative;}
+.dhero{aspect-ratio:16/10;position:relative;}
+.dhero .glyph{position:absolute;right:-10px;bottom:-20px;color:rgba(255,255,255,.16);width:160px;height:160px;}
+.dhero .topbtns{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3;}
+.dhero .topbtns .iconbtn{background:rgba(31,28,24,.4);color:#fff;backdrop-filter:blur(6px);}
+.dhead .htext{padding:18px var(--sp-4) 0;}
+.dhead .htext h1{font-size:24px;font-weight:800;letter-spacing:-.035em;line-height:1.22;margin-top:10px;}
+.dhead .htext .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.metarow{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-600);padding:5px 0;}
+.metarow svg{width:16px;height:16px;color:var(--ink-400);flex:none;}
+
+.block{padding:var(--sp-5) var(--sp-4);border-top:8px solid var(--line-2);}
+.block:first-of-type{border-top:none;}
+.block > h3{font-size:16px;font-weight:800;letter-spacing:-.02em;margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+.block .syn{font-size:14.5px;color:var(--ink-700);line-height:1.65;}
+
+/* role breakdown (★ 차별화) */
+.rolelist{display:flex;flex-direction:column;gap:10px;}
+.role{border-radius:var(--r-md);background:var(--surface);box-shadow:0 0 0 1.5px var(--line);padding:14px 15px;}
+.role .rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.role .rname{font-weight:800;font-size:15px;letter-spacing:-.02em;}
+.role .rcount{font-size:12px;font-weight:700;color:var(--brand-ink);background:var(--grad-brand-soft);padding:3px 9px;border-radius:var(--r-full);flex:none;}
+.role .rspec{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px;}
+.role .rspec .sp{font-size:12px;color:var(--ink-500);font-weight:600;}
+.role .rspec .sp b{color:var(--ink-700);font-weight:700;}
+.role .skillrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:13px;}
+.role .skillrow .tag{background:var(--grad-brand-soft);color:var(--brand-ink);box-shadow:none;}
+.role .rdesc{font-size:13px;color:var(--ink-600);line-height:1.55;margin:2px 0 11px;}
+/* 지원 시트 컨텍스트 카드 (지원자가 보고 신청) */
+.applyctx{background:var(--surface-2);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line);padding:13px 15px;margin:-2px 0 16px;}
+.applyctx .ac-role{font-weight:800;font-size:14.5px;color:var(--brand-ink);letter-spacing:-.01em;}
+.applyctx .ac-desc{font-size:13px;color:var(--ink-700);line-height:1.55;margin-top:6px;}
+.applyctx .ac-syn{font-size:12.5px;color:var(--ink-600);line-height:1.6;margin-top:9px;padding-top:9px;border-top:1px solid var(--line-2);}
+.applyctx .ac-syn b{color:var(--ink-900);font-weight:700;}
+.applyctx .ac-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;}
+.applyctx .ac-meta span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ink-500);}
+.applyctx .ac-meta svg{width:13px;height:13px;color:var(--ink-400);}
+.rolehint{display:flex;gap:9px;align-items:flex-start;background:var(--surface-2);border-radius:var(--r-md);padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--ink-600);line-height:1.5;box-shadow:0 0 0 1px var(--line);}
+.rolehint svg{width:18px;height:18px;color:var(--brand);flex:none;margin-top:1px;}
+
+/* condition grid */
+.condgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:var(--r-md);overflow:hidden;box-shadow:0 0 0 1px var(--line);}
+.condgrid .cell{background:var(--surface);padding:13px 15px;}
+.condgrid .cell .k{font-size:12px;color:var(--ink-400);font-weight:700;margin-bottom:4px;}
+.condgrid .cell .v{font-size:14px;font-weight:700;letter-spacing:-.01em;}
+
+/* director mini card */
+.minicard{display:flex;align-items:center;gap:13px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:13px 15px;}
+.minicard .ava{width:48px;height:48px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;}
+.minicard .nm{font-weight:800;font-size:14.5px;}
+.minicard .rl{font-size:12.5px;color:var(--ink-500);margin-top:2px;}
+
+/* applicant avatar stack */
+.avastack{display:flex;align-items:center;}
+.avastack .a{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--surface);margin-left:-9px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;}
+.avastack .a:first-child{margin-left:0;}
+
+/* sticky bottom action bar (detail CTA) */
+.actionbar{position:sticky;bottom:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding:12px var(--sp-4) calc(12px + env(safe-area-inset-bottom));
+  display:flex;gap:10px;align-items:center;margin-top:var(--sp-4);}
+
+/* TECH SPEC SHEET (★ 차별화) */
+.specsheet{border-radius:var(--r-lg);overflow:hidden;box-shadow:0 0 0 1.5px var(--brand);background:var(--surface);}
+.specsheet .shead{background:var(--hero-bg);color:#F3EEE7;padding:14px 16px;display:flex;align-items:center;gap:9px;}
+.specsheet .shead svg{width:20px;height:20px;color:#D9C7E2;}
+.specsheet .shead b{font-size:15px;font-weight:800;letter-spacing:-.02em;}
+.specsheet .shead .sub{font-size:11.5px;color:rgba(243,238,231,.6);margin-left:auto;}
+.spectable .srow{display:flex;gap:12px;padding:13px 16px;border-top:1px solid var(--line-2);}
+.spectable .srow:first-child{border-top:none;}
+.spectable .srow .si{width:34px;height:34px;border-radius:9px;background:var(--grad-brand-soft);color:var(--brand-ink);display:grid;place-items:center;flex:none;}
+.spectable .srow .si svg{width:18px;height:18px;}
+.spectable .srow .sk{font-size:12px;color:var(--ink-400);font-weight:700;}
+.spectable .srow .sv{font-size:14px;font-weight:700;letter-spacing:-.01em;margin-top:2px;line-height:1.4;}
+
+/* pricing list */
+.pricelist{border-radius:var(--r-md);overflow:hidden;box-shadow:0 0 0 1px var(--line);}
+.pricelist .prow{display:flex;justify-content:space-between;padding:12px 15px;border-top:1px solid var(--line-2);font-size:14px;background:var(--surface);}
+.pricelist .prow:first-child{border-top:none;}
+.pricelist .prow .pk{color:var(--ink-600);font-weight:600;}
+.pricelist .prow .pv{font-weight:800;letter-spacing:-.01em;}
+
+/* basic info chips */
+.infogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.infocell{background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:13px 15px;}
+.infocell .k{font-size:11.5px;color:var(--ink-400);font-weight:700;}
+.infocell .v{font-size:15px;font-weight:800;letter-spacing:-.02em;margin-top:4px;}
+
+/* gallery */
+.gallery{display:flex;gap:10px;overflow-x:auto;padding:0 var(--sp-4) 4px;scrollbar-width:none;scroll-snap-type:x mandatory;}
+.gallery::-webkit-scrollbar{display:none;}
+.gallery .g{flex:none;width:78%;max-width:340px;aspect-ratio:16/10;border-radius:var(--r-md);scroll-snap-align:center;position:relative;}
+.gallery .g .glyph{position:absolute;right:-6px;bottom:-10px;color:rgba(255,255,255,.16);width:90px;height:90px;}
+.gallery .g .cap{position:absolute;left:12px;bottom:10px;color:#fff;font-size:12px;font-weight:700;background:rgba(31,28,24,.4);padding:3px 9px;border-radius:var(--r-full);backdrop-filter:blur(4px);}
+
+/* calendar */
+.calendar{border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);background:var(--surface);padding:14px;}
+.calendar .chead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.calendar .chead b{font-size:15px;font-weight:800;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-grid .wd{text-align:center;font-size:11px;font-weight:700;color:var(--ink-400);padding:4px 0;}
+.cal-day{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--ink-700);position:relative;}
+.cal-day.empty{visibility:hidden;}
+.cal-day.ok{cursor:pointer;background:var(--success-bg);color:var(--success);}
+.cal-day.ok:hover{box-shadow:0 0 0 1.5px var(--success);}
+.cal-day.no{color:var(--ink-300);text-decoration:line-through;}
+.cal-day.sel{background:var(--brand);color:#fff;}
+.cal-legend{display:flex;gap:14px;margin-top:12px;font-size:12px;color:var(--ink-500);}
+.cal-legend span{display:flex;align-items:center;gap:5px;}
+.cal-legend i{width:12px;height:12px;border-radius:4px;display:inline-block;}
+
+/* reviews */
+.reviewlist{display:flex;flex-direction:column;gap:12px;}
+.review{background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:14px 15px;}
+.review .rh{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.review .rh .ava{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;}
+.review .rh .nm{font-weight:700;font-size:13.5px;}
+.review .rh .st{margin-left:auto;display:flex;gap:1px;}
+.review .rh .st svg{width:13px;height:13px;color:#E0A52E;}
+.review .rt{font-size:13.5px;color:var(--ink-700);line-height:1.55;}
+
+/* demo reel grid (actor) */
+.reelgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.reel{aspect-ratio:16/10;border-radius:var(--r-md);position:relative;cursor:pointer;overflow:hidden;}
+.reel .play{position:absolute;inset:0;display:grid;place-items:center;}
+.reel .play .pc{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;color:var(--ink-900);box-shadow:var(--sh-2);}
+.reel .play .pc svg{width:18px;height:18px;margin-left:2px;}
+.reel .cap{position:absolute;left:10px;bottom:9px;color:#fff;font-size:11.5px;font-weight:700;z-index:2;text-shadow:0 1px 4px rgba(0,0,0,.4);}
+
+/* actor header */
+.actorhead{padding:var(--sp-6) var(--sp-4) var(--sp-5);text-align:center;background:var(--surface);}
+.actorhead .head{width:104px;height:104px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:38px;box-shadow:var(--sh-2);}
+.actorhead h1{font-size:23px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;gap:7px;}
+.actorhead .tl{font-size:14px;color:var(--ink-600);margin-top:6px;}
+.actorhead .vbadge{width:20px;height:20px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;}
+.actorhead .vbadge svg{width:13px;height:13px;}
+
+/* timeline */
+.timeline{position:relative;padding-left:22px;}
+.timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line);}
+.titem{position:relative;padding:6px 0 16px;}
+.titem:last-child{padding-bottom:0;}
+.titem::before{content:"";position:absolute;left:-21px;top:9px;width:11px;height:11px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px var(--surface);}
+.titem .yr{font-size:12px;font-weight:800;color:var(--brand-ink);}
+.titem .tt{font-size:14.5px;font-weight:700;margin-top:2px;}
+.titem .rl{font-size:12.5px;color:var(--ink-500);}
+
+/* ========================================================================
+   15c. STAGE 3 — PRODUCTION WORKSPACE / SHOW · TICKET
+   ===================================================================== */
+/* project header + progress */
+.projhead{padding:var(--sp-5) var(--sp-4) var(--sp-5);background:var(--surface);border-bottom:1px solid var(--line);}
+.projhead .pj-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.projhead h1{font-size:23px;font-weight:800;letter-spacing:-.035em;margin-top:10px;}
+.ddaychip{display:inline-flex;align-items:center;background:var(--hero-bg);color:#F3EEE7;padding:6px 13px;border-radius:var(--r-full);font-size:13px;font-weight:800;}
+.progress{margin-top:18px;}
+.progress .pl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ink-500);margin-bottom:7px;}
+.progress .pl b{color:var(--brand-ink);}
+.progressbar{height:8px;border-radius:var(--r-full);background:var(--line);overflow:hidden;}
+.progressbar i{display:block;height:100%;border-radius:var(--r-full);background:var(--grad-brand);}
+
+/* workspace tabs (sticky) */
+.wtabs{position:sticky;top:var(--topbar-h);z-index:40;display:flex;gap:4px;padding:10px var(--sp-4);
+  background:rgba(247,245,240,.93);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line-2);overflow-x:auto;scrollbar-width:none;}
+.wtabs::-webkit-scrollbar{display:none;}
+.wtabs button{flex:none;height:38px;padding:0 18px;border-radius:var(--r-full);font-size:14px;font-weight:700;color:var(--ink-500);transition:.15s;}
+.wtabs button.active{background:var(--ink-900);color:#fff;}
+
+/* member card */
+.member{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:12px 14px;text-align:left;width:100%;transition:.15s;}
+a.member:hover{box-shadow:0 0 0 1.5px var(--ink-300);}
+.member .ava{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;}
+.member .ava svg{width:22px;height:22px;}
+.member .mi{flex:1;min-width:0;}
+.member .nm{font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:7px;}
+.member .rl{font-size:12.5px;color:var(--ink-500);margin-top:2px;}
+.member .contact{font-size:11px;color:var(--ink-400);margin-top:4px;display:flex;align-items:center;gap:4px;}
+.member > svg{color:var(--ink-300);flex:none;}
+.typebadge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:var(--r-full);}
+.typebadge.cast{background:var(--grad-brand-soft);color:var(--brand-ink);}
+.typebadge.staff{background:var(--surface-2);color:var(--ink-600);box-shadow:0 0 0 1px var(--line);}
+.needcard{display:flex;align-items:center;gap:10px;border:1.5px dashed var(--ink-300);border-radius:var(--r-md);padding:13px 14px;color:var(--ink-600);font-size:13.5px;font-weight:600;background:var(--surface-2);}
+.needcard svg{width:18px;height:18px;color:var(--ink-400);flex:none;}
+.needcard .nb{font-size:10px;font-weight:800;color:var(--warning);background:var(--warning-bg);padding:3px 8px;border-radius:var(--r-full);margin-left:auto;flex:none;}
+
+/* conflict banner */
+.warnbanner{display:flex;gap:10px;align-items:flex-start;background:var(--warning-bg);border-radius:var(--r-md);padding:13px 15px;color:#7C5410;font-size:13.5px;line-height:1.5;box-shadow:0 0 0 1px rgba(180,124,42,.28);}
+.warnbanner svg{width:18px;height:18px;color:var(--warning);flex:none;margin-top:1px;}
+.warnbanner b{color:#5E3F0C;}
+
+/* rehearsal item */
+.rehearsal{display:flex;align-items:center;gap:13px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:12px 14px;text-align:left;width:100%;}
+.rehearsal.conf{box-shadow:0 0 0 1.5px var(--warning);}
+.rehearsal .rn{width:42px;height:42px;border-radius:12px;background:var(--grad-brand-soft);color:var(--brand-ink);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none;}
+.rehearsal.conf .rn{background:var(--warning-bg);color:var(--warning);}
+.rehearsal .ri{flex:1;min-width:0;}
+.rehearsal .rd{font-weight:800;font-size:14px;letter-spacing:-.01em;}
+.rehearsal .rm{font-size:12.5px;color:var(--ink-500);margin-top:2px;}
+.rehearsal .av{text-align:right;flex:none;font-size:11.5px;font-weight:700;}
+.rehearsal .av .okn{color:var(--success);}
+.rehearsal .av .non{color:var(--ink-400);margin-top:2px;}
+
+/* callsheet table */
+.callsheet{border-radius:var(--r-md);overflow:hidden;box-shadow:0 0 0 1px var(--line);}
+.callsheet .cs-h{background:var(--hero-bg);color:#F3EEE7;padding:14px 15px;}
+.callsheet .cs-h b{font-size:14.5px;font-weight:800;}
+.callsheet .cs-h .p{font-size:12px;color:rgba(243,238,231,.62);margin-top:4px;display:flex;align-items:center;gap:5px;}
+.cs-row{display:flex;align-items:center;gap:10px;padding:12px 15px;border-top:1px solid var(--line-2);background:var(--surface);}
+.cs-row .who{flex:1;font-weight:700;font-size:13.5px;}
+.cs-row .tm{font-weight:800;font-size:14px;color:var(--brand-ink);font-variant-numeric:tabular-nums;}
+.cs-row .pl{font-size:12px;color:var(--ink-500);width:80px;text-align:right;}
+
+/* notices + messages */
+.notice{background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:14px 15px;}
+.notice.pin{box-shadow:0 0 0 1.5px var(--brand);}
+.notice .nh{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.notice .nh .pinlab{font-size:10px;font-weight:800;color:var(--brand-ink);background:var(--grad-brand-soft);padding:2px 8px;border-radius:var(--r-full);}
+.notice .nh .frm{font-weight:700;font-size:13px;}
+.notice .nt{font-size:13.5px;color:var(--ink-700);line-height:1.55;}
+.msgprev{display:flex;gap:10px;align-items:flex-start;padding:9px 0;}
+.msgprev .ava{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px;}
+.msgprev .mb{background:var(--surface-2);border-radius:4px 14px 14px 14px;padding:9px 13px;font-size:13px;color:var(--ink-700);box-shadow:0 0 0 1px var(--line);line-height:1.5;}
+.msgprev .mb .who{font-weight:700;font-size:11px;color:var(--ink-500);margin-bottom:2px;}
+
+/* show · ticket */
+.castgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px;}
+.castmem{text-align:center;}
+.castmem .ava{width:60px;height:60px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:22px;}
+.castmem .nm{font-weight:700;font-size:13px;}
+.castmem .rl{font-size:11.5px;color:var(--ink-500);margin-top:1px;}
+.sessionchips{display:flex;flex-wrap:wrap;gap:8px;}
+.schip{padding:11px 15px;border-radius:var(--r-md);font-size:13.5px;font-weight:700;background:var(--surface);box-shadow:0 0 0 1.5px var(--line);color:var(--ink-700);transition:.15s;}
+.schip[aria-pressed="true"]{background:var(--brand);color:#fff;box-shadow:none;}
+.seatgrade{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1.5px var(--line);padding:14px 16px;}
+.seatgrade .sg-n{font-weight:800;font-size:15px;}
+.seatgrade .sg-left{font-size:11.5px;color:var(--ink-400);margin-top:2px;}
+.seatgrade .sg-p{margin-left:auto;font-weight:800;font-size:15px;}
+
+/* booking sheet */
+.qty{display:flex;align-items:center;gap:14px;}
+.qty button{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line);font-size:20px;font-weight:700;color:var(--ink-700);display:grid;place-items:center;line-height:1;}
+.qty button:active{background:var(--line-2);}
+.qty .n{min-width:18px;text-align:center;font-weight:800;font-size:16px;}
+.bookrow{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line-2);}
+.bookrow:last-child{border:none;}
+.booktotal{display:flex;justify-content:space-between;align-items:center;font-weight:800;}
+.booktotal .amt{font-size:20px;color:var(--brand-ink);letter-spacing:-.02em;}
+
+/* share sheet */
+.sharegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;text-align:center;}
+.sharegrid .si{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-600);font-weight:600;}
+.sharegrid .si .ic{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;}
+.sharegrid .si .ic svg{width:24px;height:24px;}
+
+/* install banner / 마이 */
+.installbanner{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:var(--r-md);box-shadow:var(--sh-2);padding:12px 14px;}
+.installbanner .ic{width:42px;height:42px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;}
+.installbanner .tx{flex:1;min-width:0;}
+.installbanner .tx b{font-size:13.5px;font-weight:800;}
+.installbanner .tx span{display:block;font-size:11.5px;color:var(--ink-500);margin-top:2px;line-height:1.4;}
+
+/* ========================================================================
+   16. RESPONSIVE  (375 mobile-first → 768 → 1024)
+   ===================================================================== */
+@media (min-width:768px){
+  .hero{padding:48px 44px;display:grid;grid-template-columns:1.1fr .9fr;align-items:center;column-gap:32px;}
+  .hero .copy{grid-column:1;}
+  .hero h1{font-size:40px;}
+  .hero p{font-size:16px;max-width:38ch;}
+  .home-grid-show{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:0 var(--sp-4);}
+  .home-grid-show .hscroll-wrap{display:contents;}
+  .showgrid{grid-template-columns:repeat(4,1fr) !important;}
+  .listcol{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+  .detail{max-width:780px;margin:0 auto;}
+  .reelgrid{grid-template-columns:repeat(3,1fr);}
+  .gallery .g{width:46%;}
+}
+@media (min-width:1024px){
+  .topnav{display:flex;}
+  .tabbar{display:none;}
+  .outlet{padding-bottom:48px;min-height:auto;}
+  .topbar{height:64px;}
+  .section{padding:var(--sp-8) 0;}
+  .section-head h2{font-size:24px;}
+  .t-display{font-size:46px;}
+  .hero h1{font-size:46px;}
+  .menu-only-mobile{display:none;}
+}
+@media (max-width:1023px){
+  .desktop-only{display:none !important;}
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ========================= TOP HEADER (고정) ========================= -->
+  <header class="topbar" data-screen-label="Topbar">
+    <a class="brand-logo" href="#home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v5a8 8 0 0 1-16 0z"/><path d="M9 21h6M12 17v4"/></svg>
+      </span>
+      Stage<b>Connect</b>
+    </a>
+
+    <!-- desktop top-nav (≥1024) -->
+    <nav class="topnav" id="topnav" aria-label="주요 메뉴"></nav>
+
+    <span class="spacer"></span>
+
+    <button class="iconbtn" aria-label="검색" onclick="toast('검색은 준비 중이에요')">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <button class="iconbtn" aria-label="알림" onclick="toast('알림 3건 — 준비 중이에요')">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="dot-badge">3</span>
+    </button>
+  </header>
+
+  <!-- ========================= CONTENT OUTLET ========================= -->
+  <main class="outlet" id="outlet"></main>
+
+  <!-- ========================= BOTTOM TAB BAR (고정) ========================= -->
+  <nav class="tabbar" id="tabbar" aria-label="하단 탭"></nav>
+
+</div>
+
+<!-- bottom sheet host -->
+<div class="sheet-scrim" id="scrim" onclick="closeSheet()"></div>
+<div class="bottomsheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+<!-- toast host -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* =========================================================================
+   ICONS  (간단한 stroke 아이콘 딕셔너리)
+   ====================================================================== */
+const I = {
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  casting:'<path d="M4 4h16v5a8 8 0 0 1-16 0z"/><path d="M9 21h6M12 17v4"/>',
+  venue:'<path d="M3 21h18"/><path d="M5 21V8l7-4 7 4v13"/><path d="M9 21v-5h6v5"/><path d="M9 11h.01M15 11h.01"/>',
+  prod:'<circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5"/><circle cx="17" cy="10" r="2.4"/><path d="M13.5 20c.4-2.4 2-3.6 3.5-3.6 1.6 0 3.1 1.2 3.5 3.6"/>',
+  my:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="2.6"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5"/><circle cx="17" cy="10" r="2.4"/><path d="M13.5 20c.4-2.4 2-3.6 3.5-3.6 1.6 0 3.1 1.2 3.5 3.6"/>',
+  cal:'<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/>',
+  star:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.1 1.2 6L12 16.8 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+  arrow:'<path d="M9 6l6 6-6 6"/>',
+  mega:'<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8"/>',
+  ticket:'<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2 2 2 0 0 0 0 4 2 2 0 0 1-2 2H5a2 2 0 0 1-2-2 2 2 0 0 0 0-4z"/><path d="M14 6v12"/>',
+  light:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/>',
+  sound:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  checkbig:'<path d="M20 6 9 17l-5-5"/>',
+  close:'<path d="M6 6l12 12M18 6 6 18"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>',
+  bolt:'<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  empty:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/>',
+  sparkle:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  masks:'<path d="M4 4h16v5a8 8 0 0 1-16 0z"/><path d="M9 21h6M12 17v4"/>',
+  play:'<path d="M7 4v16l13-8z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  video:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+  share:'<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8 11l8-4M8 13l8 4"/>',
+  heart:'<path d="M12 20s-7-4.5-9.5-9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9.5 4c-2.5 4.5-9.5 9-9.5 9z"/>',
+  map:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+  piano:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M13 5v9M18 5v9M3 14h18"/>',
+  chevL:'<path d="M15 6l-6 6 6 6"/>',
+  filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',
+  ruler:'<rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/>',
+  seat:'<path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M4 11h16a1 1 0 0 1 1 1v4H3v-4a1 1 0 0 1 1-1z"/><path d="M6 16v3M18 16v3"/>',
+};
+function svg(name,w=24){return `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${I[name]||''}</svg>`;}
+function svgFill(name,w=14){return `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="currentColor">${I[name]||''}</svg>`;}
+
+/* =========================================================================
+   SEED DATA  (서울 권역 · 가상 고유명사)
+   ====================================================================== */
+const GENRE = {
+  theater:{ko:'연극',cls:'theater'},
+  musical:{ko:'뮤지컬',cls:'musical'},
+  concert:{ko:'콘서트',cls:'concert'},
+};
+
+/* — 참여 방식(무보수·취미 모집): 보수가 아니라 "함께 비용을 나누는 방식" — */
+const JOIN_LABEL={free:'무료 참여',support:'실비 지원',share:'제작비 분담',dues:'회비'};
+const isFreeJoin=c=>c.join==='free'||c.join==='support'; // 초록 배지 + '무료/실비' 강조 공용
+
+/* — 캐스팅 공고 12 (연극6·뮤지컬4·콘서트2 / 대표 3건 = 배역 브레이크다운 풀) — */
+const CASTINGS = [
+  {id:'c1',title:'해질녘, 정거장에서',genre:'theater',troupe:'극단 푸른칸',region:'대학로',dday:5,skills:['대사'],join:'share',joinDetail:'제작비 1/n 분담 · 1인 약 4만원',
+   venue:'소극장 다락',date:'2026.07.18 – 07.27',audition:'1차 셀프테이프 · 2차 대면',rehearsal:'주 3회 (평일 저녁)',
+   director:{name:'정해린',role:'연출',bio:'대학로 기반 9년차, 일상극 전문'},
+   synopsis:'마지막 기차를 기다리는 사람들의 하룻밤. 떠나는 자와 돌아오는 자가 빈 정거장에서 교차하는 잔잔한 군상극.',
+   roles:[
+     {name:'역무원 (노인)',age:'60대',gender:'남',count:1,skills:['대사'],desc:'정거장을 30년 지킨 과묵한 노인. 떠나는 이들을 묵묵히 배웅한다.'},
+     {name:'수아 (떠나는 여자)',age:'20대 후반',gender:'여',count:1,skills:['대사','노래 우대'],desc:'서울을 떠나려는 20대 후반. 마지막 기차 앞에서 마음이 흔들린다.'},
+     {name:'준 (돌아오는 남자)',age:'30대',gender:'남',count:1,skills:['대사'],desc:'오랜만에 고향으로 돌아온 30대. 수아와 운명처럼 스친다.'},
+     {name:'앙상블',age:'20~40대',gender:'무관',count:2,skills:['대사','움직임'],desc:'정거장을 오가는 다양한 군상. 장면 전환과 분위기를 만든다.'},
+   ]},
+  {id:'c2',title:'한여름 밤의 소음',genre:'theater',troupe:'스튜디오 막',region:'대학로',dday:12,skills:['대사'],join:'support',joinDetail:'참여비 없음 · 교통비 실비 지원',
+   venue:'대학로 무대 온',date:'2026.07.24 – 08.02',audition:'대면 오디션',rehearsal:'주 2회 (주말)',
+   director:{name:'오민석',role:'연출',bio:'신진 연출, 부조리극 실험'},
+   synopsis:'한여름 옥탑방, 잠 못 드는 이웃들이 만들어내는 소음의 합주. 코미디와 페이소스가 교차하는 4인극.',
+   roles:[
+     {name:'옥탑 청년',age:'20대',gender:'남',count:1,skills:['대사'],desc:'불면에 시달리는 20대. 소음의 진원이자 피해자.'},
+     {name:'아랫집 여자',age:'30대',gender:'여',count:1,skills:['대사'],desc:'예민한 30대. 위층 소음에 맞서다 차츰 정이 든다.'},
+     {name:'집주인',age:'50대',gender:'무관',count:1,skills:['대사'],desc:'능청스러운 50대. 갈등의 중재자이자 웃음 담당.'},
+   ]},
+  {id:'c3',title:'빈 의자들의 대화',genre:'theater',troupe:'극단 모서리',region:'대학로',dday:3,skills:['대사'],join:'free',joinDetail:'무료 참여 · 순수 2인극 모임',
+   venue:'대학로 소극장 별',date:'2026.07.10 – 07.20',audition:'대면 오디션',rehearsal:'주 3회',
+   director:{name:'한지우',role:'연출',bio:'2인극 전문 연출'},
+   synopsis:'세상을 떠난 이들이 남긴 빈 의자를 두고 벌어지는 산 자들의 대화.',
+   roles:[
+     {name:'언니',age:'40대',gender:'여',count:1,skills:['대사'],desc:'먼저 떠난 가족의 빈자리를 지키는 40대. 담담하지만 깊은 슬픔을 품었다.'},
+     {name:'동생',age:'30대',gender:'여',count:1,skills:['대사'],desc:'언니와 부딪히며 상실을 마주하는 30대.'},
+   ]},
+  {id:'c4',title:'우리 동네 우체국',genre:'theater',troupe:'극단 일상',region:'대학로',dday:20,skills:['대사'],join:'share',joinDetail:'제작비 공동 부담 · 1인 약 5만원',
+   venue:'대학로 아트홀 마로',date:'2026.08.05 – 08.16',audition:'셀프테이프',rehearsal:'주 2회',
+   director:{name:'배수진',role:'연출',bio:'따뜻한 생활극 연출'},
+   synopsis:'사라져가는 동네 우체국을 지키는 사람들의 1년.',
+   roles:[
+     {name:'국장',age:'50대',gender:'남',count:1,skills:['대사'],desc:'폐국 위기의 우체국을 지키는 고집스러운 50대 국장.'},
+     {name:'신입 집배원',age:'20대',gender:'무관',count:2,skills:['대사'],desc:'도시에서 온 20대. 동네 사람들과 정들어간다.'},
+   ]},
+  {id:'c5',title:'검은 고양이 클럽',genre:'theater',troupe:'프로젝트 그룹 밤',region:'홍대',dday:0,closed:true,skills:['대사','움직임'],join:'share',joinDetail:'제작비 분담 · 의상/소품 직접 준비',
+   venue:'홍대 언더그라운드',date:'2026.06.20 – 06.28',audition:'마감',rehearsal:'주 4회',
+   director:{name:'서태영',role:'연출',bio:'피지컬 시어터'},
+   synopsis:'재즈바를 배경으로 한 누아르 피지컬 시어터. (모집 마감)',
+   roles:[
+     {name:'바텐더',age:'30대',gender:'남',count:1,skills:['대사','움직임'],desc:'재즈바를 지키는 과묵한 30대. 몸짓으로 이야기하는 피지컬 연기 중심.'},
+     {name:'가수',age:'20~30대',gender:'여',count:1,skills:['가창'],desc:'무대를 꿈꾸는 가수. 안정적인 가창력이 핵심.'},
+   ]},
+  {id:'c6',title:'마지막 리허설',genre:'theater',troupe:'극단 푸른칸',region:'대학로',dday:8,skills:['대사'],join:'share',joinDetail:'제작비 분담 · 티켓 수익 출연진 균등 정산',
+   venue:'소극장 다락',date:'2026.08.01 – 08.10',audition:'대면 오디션',rehearsal:'주 3회',
+   director:{name:'정해린',role:'연출',bio:'대학로 기반 9년차'},
+   synopsis:'공연 하루 전, 무대 위에서 벌어지는 배우들의 진짜 이야기.',
+   roles:[
+     {name:'주연 배우',age:'30~40대',gender:'무관',count:1,skills:['대사'],desc:'개막 하루 전 흔들리는 베테랑 배우. 극의 중심을 잡는다.'},
+     {name:'무대감독',age:'30대',gender:'무관',count:1,skills:['대사'],desc:'현장을 지휘하는 30대. 긴장과 유머를 오간다.'},
+   ]},
+  {id:'c7',title:'와이키키 브라더스',genre:'musical',troupe:'프로덕션 노을',region:'신사',dday:3,skills:['가창','무용'],join:'dues',joinDetail:'월 회비 3만원 · 연습실 대관 공동 부담',
+   venue:'신사 아트센터 블루',date:'2026.08.14 – 09.07',audition:'대면 (가창 + 안무)',rehearsal:'주 4회',
+   director:{name:'문가영',role:'연출 · 음악감독',bio:'중극장 뮤지컬 12편 연출'},
+   synopsis:'해체 위기의 밤무대 밴드가 마지막 무대를 준비하며 다시 뭉치는 음악극.',
+   roles:[
+     {name:'성우 (밴드 리더)',age:'30대',gender:'남',count:1,skills:['가창(바리톤)','기타'],desc:'해체 위기의 밴드를 다시 모으는 리더. 바리톤 가창과 기타 연주 필수.'},
+     {name:'미나 (보컬)',age:'20대',gender:'여',count:1,skills:['가창(메조)','무용'],desc:'밴드의 목소리. 메조 가창과 무용을 함께 요구한다.'},
+     {name:'재혁 (드러머)',age:'20~30대',gender:'남',count:1,skills:['연주(드럼)'],desc:'말수 적은 드러머. 드럼 연주 가능자.'},
+     {name:'앙상블 / 코러스',age:'20~30대',gender:'무관',count:2,skills:['가창','무용'],desc:'밤무대 손님이자 코러스. 가창과 군무를 담당.'},
+   ]},
+  {id:'c8',title:'그날의 우리',genre:'musical',troupe:'컴퍼니 별무리',region:'강남',dday:8,skills:['가창'],join:'share',joinDetail:'제작비 N빵 · 1인 6~8만원 (의상비 별도 분담)',
+   venue:'강남 시어터 큐브',date:'2026.08.18 – 09.06',audition:'대면 (가창)',rehearsal:'주 3회',
+   director:{name:'류성호',role:'연출',bio:'창작 뮤지컬 전문'},
+   synopsis:'졸업을 앞둔 청춘들이 그 시절을 노래로 추억하는 청춘 뮤지컬.',
+   roles:[
+     {name:'지훈',age:'20대',gender:'남',count:1,skills:['가창'],desc:'졸업을 앞둔 청춘. 풋풋한 감성의 가창이 필요하다.'},
+     {name:'유진',age:'20대',gender:'여',count:1,skills:['가창'],desc:'지훈의 첫사랑. 따뜻한 감성 보컬.'},
+     {name:'앙상블',age:'20대',gender:'무관',count:4,skills:['가창','무용'],desc:'청춘들의 군상. 군무와 코러스 중심.'},
+   ]},
+  {id:'c9',title:'별빛 정거장',genre:'musical',troupe:'뮤지컬 컴퍼니 온',region:'신사',dday:15,skills:['가창','무용'],join:'free',joinDetail:'무료 참여 · 식대 및 공연 의상 팀 제공',
+   venue:'신사 그랜드홀',date:'2026.09.01 – 09.20',audition:'대면',rehearsal:'주 4회',
+   director:{name:'강예린',role:'연출',bio:'대형 뮤지컬 조연출 출신'},
+   synopsis:'우주 정거장을 배경으로 한 SF 가족 뮤지컬.',
+   roles:[
+     {name:'선장',age:'40대',gender:'무관',count:1,skills:['가창'],desc:'우주 정거장을 지휘하는 따뜻한 리더. 중후한 가창.'},
+     {name:'소녀 승객',age:'10~20대',gender:'여',count:1,skills:['가창','무용'],desc:'호기심 많은 어린 승객. 맑은 가창과 무용.'},
+   ]},
+  {id:'c10',title:'시간을 파는 상점',genre:'musical',troupe:'프로덕션 노을',region:'강남',dday:6,skills:['가창'],join:'dues',joinDetail:'분기 회비 5만원 · 정기공연 2회 포함',
+   venue:'강남 시어터 큐브',date:'2026.08.22 – 09.10',audition:'셀프테이프 + 대면',rehearsal:'주 3회',
+   director:{name:'문가영',role:'연출',bio:'중극장 뮤지컬 전문'},
+   synopsis:'시간을 거래하는 신비한 상점에서 벌어지는 판타지 뮤지컬.',
+   roles:[
+     {name:'상점 주인',age:'30~40대',gender:'무관',count:1,skills:['가창'],desc:'시간을 거래하는 신비로운 인물. 극을 이끄는 가창력.'},
+     {name:'손님들',age:'전 연령',gender:'무관',count:3,skills:['가창'],desc:'저마다 사연을 가진 손님들. 앙상블 가창.'},
+   ]},
+  {id:'c11',title:'네온 시티 라이브',genre:'concert',troupe:'라이브클럽 ON',region:'홍대',dday:2,skills:['연주','가창'],join:'support',joinDetail:'참여비 없음 · 교통비/간식 지원',
+   venue:'홍대 라이브홀 WAVE',date:'2026.07.05 (단독)',audition:'데모 음원 제출',rehearsal:'2회',
+   director:{name:'DJ 노아',role:'기획 · 음악감독',bio:'홍대 라이브 신 10년'},
+   synopsis:'신스팝 밴드의 단독 라이브. 세션 멤버를 모집합니다.',
+   roles:[
+     {name:'신스 / 키보드 세션',age:'무관',gender:'무관',count:1,skills:['연주(신디사이저)'],desc:'신스팝 사운드의 핵심. 신디사이저 연주 담당.'},
+     {name:'게스트 보컬',age:'무관',gender:'무관',count:1,skills:['가창'],desc:'한 곡을 빛낼 게스트 보컬.'},
+   ]},
+  {id:'c12',title:'인디 나잇 vol.7',genre:'concert',troupe:'사운드포레스트',region:'홍대',dday:10,skills:['연주'],join:'share',joinDetail:'합주실 대관비 출연팀 균등 분담',
+   venue:'홍대 언더그라운드',date:'2026.07.19 (합동)',audition:'데모 제출',rehearsal:'리허설 1회',
+   director:{name:'임도현',role:'기획',bio:'인디 합동공연 기획자'},
+   synopsis:'신인 인디 밴드 합동 공연. 출연 팀을 모집합니다.',
+   roles:[
+     {name:'출연 밴드 / 팀',age:'무관',gender:'무관',count:3,skills:['연주'],desc:'자작곡 30분 셋을 준비할 신인 밴드. 합동 공연 무대에 선다.'},
+   ]},
+];
+
+/* — 공연장 10 (대학로·홍대·강남·신사 / 대표 3건 = 테크스펙·캘린더 풀) — */
+const VENUES = [
+  {id:'v1',name:'소극장 다락',region:'대학로',seats:90,price:'8만',priceNum:8,rating:4.8,reviews:42,genre:'theater',equip:['light','sound','mic'],stageType:'블랙박스',subway:'혜화역 2번 출구 도보 5분',
+   stageDim:'8m × 6m × 4.5m',ceiling:'5.2m',dressing:'분장실 2실 (8인)',
+   tech:{light:'48채널 · LED Par 24대 / 무빙 6대',sound:'야마하 TF1 · L/R 메인 + 모니터 2',wireless:'무선마이크 4채널',video:'프로젝터 1 (5,000안시)',piano:'업라이트 피아노 1'},
+   pricing:[['시간당 요금','8만원'],['최소 대관','4시간'],['청소비','3만원'],['오퍼레이터','시간당 2만원 (선택)'],['주말 차등','+20%']],
+   reviewList:[{n:'극단 모서리',r:5,t:'조명 채널이 넉넉해서 소극장치고 연출 폭이 넓어요.'},{n:'스튜디오 막',r:5,t:'분장실이 깨끗하고 혜화역에서 가까워 이동이 편했습니다.'},{n:'개인 제작',r:4,t:'음향 콘솔이 직관적이라 오퍼 없이도 운영 가능.'}]},
+  {id:'v2',name:'홍대 라이브홀 WAVE',region:'홍대',seats:300,price:'25만',priceNum:25,rating:4.6,reviews:88,genre:'concert',equip:['sound','mic','light'],stageType:'돌출무대',subway:'홍대입구역 9번 출구 도보 7분',
+   stageDim:'12m × 8m × 6m',ceiling:'7.0m',dressing:'분장실 3실 (15인)',
+   tech:{light:'96채널 · 무빙 12대 / LED Par 40대',sound:'미다스 M32 · 라인어레이 L/R + 서브 4',wireless:'무선마이크 8채널',video:'LED 월 4×3m',piano:'없음'},
+   pricing:[['시간당 요금','25만원'],['최소 대관','6시간'],['청소비','10만원'],['오퍼레이터','음향/조명 각 시간당 4만원'],['주말 차등','+30%']],
+   reviewList:[{n:'라이브클럽 ON',r:5,t:'라인어레이 음향이 압도적. 밴드 공연에 최적.'},{n:'사운드포레스트',r:4,t:'무선 8채널이라 합동공연 전환이 빨라요.'},{n:'인디 레이블 H',r:5,t:'LED 월 덕분에 무대 연출이 화려합니다.'}]},
+  {id:'v3',name:'신사 아트센터 블루',region:'신사',seats:420,price:'40만',priceNum:40,rating:4.9,reviews:31,genre:'musical',equip:['light','sound','mic'],stageType:'프로시니엄',subway:'신사역 8번 출구 도보 6분',
+   stageDim:'14m × 10m × 7m',ceiling:'8.5m',dressing:'분장실 4실 (24인) · 단체 대기실',
+   tech:{light:'72채널 · 무빙 10대 / 프로파일 16대',sound:'미다스 PRO2 · 프로시니엄 클러스터 + 모니터 6',wireless:'무선마이크 6채널 (배우용)',video:'프로젝터 2 + 자막기',piano:'그랜드 피아노 1'},
+   pricing:[['시간당 요금','40만원'],['최소 대관','8시간'],['청소비','15만원'],['오퍼레이터','전문 스태프 2인 포함'],['주말 차등','+25%']],
+   reviewList:[{n:'프로덕션 노을',r:5,t:'프로시니엄 무대 규격이 뮤지컬에 딱. 그랜드 피아노까지.'},{n:'컴퍼니 별무리',r:5,t:'분장실 4실이라 대규모 캐스트도 여유롭습니다.'},{n:'뮤지컬 컴퍼니 온',r:4,t:'음향 스태프 포함이라 별도 인력 부담이 적어요.'}]},
+  {id:'v4',name:'대학로 무대 온',region:'대학로',seats:120,price:'10만',priceNum:10,rating:4.7,reviews:56,genre:'theater',equip:['light','sound'],stageType:'프로시니엄',subway:'혜화역 1번 출구'},
+  {id:'v5',name:'강남 시어터 큐브',region:'강남',seats:250,price:'22만',priceNum:22,rating:4.5,reviews:24,genre:'musical',equip:['light','sound','mic'],stageType:'프로시니엄',subway:'강남역 11번 출구'},
+  {id:'v6',name:'대학로 소극장 별',region:'대학로',seats:80,price:'7만',priceNum:7,rating:4.6,reviews:38,genre:'theater',equip:['light','sound'],stageType:'블랙박스',subway:'혜화역 4번 출구'},
+  {id:'v7',name:'홍대 언더그라운드',region:'홍대',seats:180,price:'14만',priceNum:14,rating:4.4,reviews:61,genre:'concert',equip:['sound','mic'],stageType:'이동형',subway:'홍대입구역 8번 출구'},
+  {id:'v8',name:'강남 블랙박스 9',region:'강남',seats:150,price:'16만',priceNum:16,rating:4.7,reviews:19,genre:'theater',equip:['light','sound','mic'],stageType:'블랙박스',subway:'신논현역 5번 출구'},
+  {id:'v9',name:'신사 그랜드홀',region:'신사',seats:600,price:'60만',priceNum:60,rating:4.8,reviews:27,genre:'musical',equip:['light','sound','mic'],stageType:'프로시니엄',subway:'신사역 8번 출구'},
+  {id:'v10',name:'대학로 아트홀 마로',region:'대학로',seats:200,price:'18만',priceNum:18,rating:4.5,reviews:44,genre:'musical',equip:['light','sound','mic'],stageType:'돌출무대',subway:'혜화역 2번 출구'},
+];
+
+/* — 배우 프로필 8 (연령·장르·스킬 다양) — */
+const ACTORS = [
+  {id:'a1',name:'김도윤',age:28,gender:'남',region:'대학로',verified:true,fav:'theater',tagline:'단단한 존재감의 연극 배우',height:'178cm',vocal:'바리톤',skills:['연기','보컬','움직임'],reels:3,
+   history:[['2025','한여름 밤의 소음','조연'],['2024','빈 의자들의 대화','주연'],['2023','우리 동네 우체국','앙상블']]},
+  {id:'a2',name:'이서아',age:26,gender:'여',region:'강남',verified:true,fav:'musical',tagline:'노래하는 배우, 메조소프라노',height:'164cm',vocal:'메조소프라노',skills:['연기','보컬','무용'],reels:4,
+   history:[['2025','그날의 우리','주연'],['2024','별빛 정거장','조연']]},
+  {id:'a3',name:'박준',age:31,gender:'남',region:'홍대',verified:false,fav:'theater',tagline:'움직임 좋은 피지컬 배우',height:'175cm',vocal:'테너',skills:['연기','무용','액션'],reels:2,
+   history:[['2025','검은 고양이 클럽','주연'],['2023','마지막 리허설','조연']]},
+  {id:'a4',name:'최유나',age:24,gender:'여',region:'대학로',verified:false,fav:'theater',tagline:'밝은 에너지의 신예',height:'160cm',vocal:'소프라노',skills:['연기','보컬'],reels:1,
+   history:[['2025','우리 동네 우체국','앙상블']]},
+  {id:'a5',name:'정민혁',age:35,gender:'남',region:'대학로',verified:true,fav:'theater',tagline:'장면을 잡아주는 베테랑 조연',height:'172cm',vocal:'바리톤',skills:['연기'],reels:2,
+   history:[['2025','해질녘, 정거장에서','조연'],['2022','빈 의자들의 대화','주연']]},
+  {id:'a6',name:'한소희',age:29,gender:'여',region:'홍대',verified:true,fav:'concert',tagline:'재즈 보컬리스트 겸 배우',height:'166cm',vocal:'알토',skills:['보컬','연주(피아노)'],reels:3,
+   history:[['2025','네온 시티 라이브','보컬'],['2024','인디 나잇','게스트']]},
+  {id:'a7',name:'오세준',age:27,gender:'남',region:'홍대',verified:false,fav:'concert',tagline:'기타리스트 겸 배우',height:'180cm',vocal:'테너',skills:['연주(기타)','보컬'],reels:2,
+   history:[['2025','인디 나잇 vol.6','출연']]},
+  {id:'a8',name:'윤지호',age:30,gender:'남',region:'신사',verified:true,fav:'musical',tagline:'뮤지컬 앙상블 전문',height:'176cm',vocal:'테너',skills:['보컬','무용','연기'],reels:3,
+   history:[['2025','와이키키 브라더스','앙상블'],['2024','시간을 파는 상점','조연']]},
+];
+
+/* — 공연/티켓 4 (연극2·뮤지컬1·콘서트1) — */
+const SHOWS = [
+  {id:'s1',title:'해질녘, 정거장에서',genre:'theater',venue:'소극장 다락',region:'대학로',date:'2026.06.20 – 06.29',badge:'연극',
+   runtime:'90분 (인터미션 없음)',rating:'12세 이상',
+   synopsis:'마지막 기차를 기다리는 사람들의 하룻밤. 떠나는 자와 돌아오는 자가 빈 정거장에서 교차하는 잔잔한 군상극.',
+   cast:[['a5','역무원'],['a4','수아'],['a1','준']],
+   crew:[['정해린','연출'],['극단 푸른칸','제작']],
+   sessions:['6/20 (금) 20:00','6/21 (토) 15:00','6/21 (토) 19:00','6/27 (금) 20:00','6/28 (토) 15:00'],
+   seats:[['R석',40000,12],['S석',30000,28]]},
+  {id:'s2',title:'그날의 우리',genre:'musical',venue:'강남 시어터 큐브',region:'강남',date:'2026.06.18 – 07.06',badge:'뮤지컬',
+   runtime:'130분 (인터미션 15분)',rating:'8세 이상',
+   synopsis:'졸업을 앞둔 청춘들이 그 시절을 노래로 추억하는 청춘 뮤지컬. 웃음과 눈물이 교차하는 16곡의 넘버.',
+   cast:[['a2','유진'],['a8','지훈'],['앙상블','코러스']],
+   crew:[['류성호','연출'],['컴퍼니 별무리','제작']],
+   sessions:['6/18 (목) 19:30','6/20 (토) 14:00','6/20 (토) 18:30','7/04 (토) 14:00','7/06 (월) 19:30'],
+   seats:[['VIP석',77000,4],['R석',55000,18],['S석',44000,33]]},
+  {id:'s3',title:'네온 시티 라이브',genre:'concert',venue:'홍대 라이브홀 WAVE',region:'홍대',date:'2026.06.21 (토) 단독',badge:'콘서트',
+   runtime:'100분',rating:'15세 이상',
+   synopsis:'신스팝 밴드의 단독 라이브. 도시의 밤을 닮은 네온 사운드로 채우는 한여름의 무대.',
+   cast:[['a6','보컬'],['a7','기타']],
+   crew:[['DJ 노아','기획 · 음악감독']],
+   sessions:['6/21 (토) 19:00'],
+   seats:[['스탠딩 P',66000,40],['지정석 R',88000,12]]},
+  {id:'s4',title:'한여름 밤의 소음',genre:'theater',venue:'대학로 무대 온',region:'대학로',date:'2026.06.24 – 07.02',badge:'연극',
+   runtime:'80분',rating:'전체 관람가',
+   synopsis:'한여름 옥탑방, 잠 못 드는 이웃들이 만들어내는 소음의 합주. 코미디와 페이소스가 교차하는 4인극.',
+   cast:[['a3','옥탑 청년'],['최유나','아랫집 여자']],
+   crew:[['오민석','연출'],['스튜디오 막','제작']],
+   sessions:['6/24 (화) 20:00','6/27 (금) 20:00','6/28 (토) 16:00','7/02 (수) 20:00'],
+   seats:[['일반석',25000,30]]},
+];
+
+/* — 제작 프로젝트 2 (p1=풀: 멤버8·리허설6·콜시트·충돌1 / p2=개막 임박) — */
+const PRODUCTIONS = [
+  {id:'p1',title:'와이키키 브라더스',genre:'musical',venue:'신사 아트센터 블루',date:'2026.08.14 개막',dday:32,progress:68,showId:null,
+   members:[
+     {name:'문가영',role:'연출 · 음악감독',type:'staff'},
+     {name:'윤지호',role:'성우役 (밴드 리더)',type:'cast',actorId:'a8'},
+     {name:'이서아',role:'미나役 (보컬)',type:'cast',actorId:'a2'},
+     {name:'한소희',role:'세션 (키보드)',type:'cast',actorId:'a6'},
+     {name:'박무대',role:'무대감독',type:'staff'},
+     {name:'정음향',role:'음향감독',type:'staff'},
+     {name:'이조명',role:'조명감독',type:'staff'},
+     {name:'최안무',role:'안무가',type:'staff'},
+   ],
+   needRoles:['재혁役 (드러머)'],
+   rehearsals:[
+     {n:1,date:'7/02 (목)',time:'19:00–22:00',place:'합주실 A',ok:8,no:0,conflict:false},
+     {n:2,date:'7/05 (일)',time:'14:00–18:00',place:'합주실 A',ok:7,no:1,conflict:false},
+     {n:3,date:'7/09 (목)',time:'19:00–22:00',place:'합주실 B (변경)',ok:6,no:2,conflict:true},
+     {n:4,date:'7/12 (일)',time:'14:00–18:00',place:'합주실 A',ok:8,no:0,conflict:false},
+     {n:5,date:'7/16 (목)',time:'19:00–22:00',place:'무대 (블루)',ok:7,no:1,conflict:false},
+     {n:6,date:'7/20 (일)',time:'13:00–19:00',place:'무대 (블루) · 런스루',ok:8,no:0,conflict:false},
+   ],
+   callsheet:{round:'7/20 (일) 런스루 콜시트',place:'신사 아트센터 블루',rows:[
+     ['전체 집합','12:30','로비'],['밴드 (성우·세션)','13:00','무대'],['보컬 (미나)','13:30','무대'],['앙상블','14:00','분장실 1'],['런스루 시작','15:00','무대'],
+   ]},
+   notices:[
+     {pin:true,from:'문가영 연출',t:'7/9 리허설 장소가 합주실 B로 변경됐어요. 불가능한 분들은 일정 회신 부탁드립니다 🙏'},
+     {pin:false,from:'박무대 무대감독',t:'런스루 콜타임 콜시트에 올려뒀어요. 확인 부탁해요!'},
+     {pin:false,from:'이서아',t:'미나 솔로 동선 질문이 있어요 🙋'},
+   ]},
+  {id:'p2',title:'그날의 우리',genre:'musical',venue:'강남 시어터 큐브',date:'2026.06.18 개막',dday:5,progress:92,showId:'s2',
+   members:[
+     {name:'류성호',role:'연출',type:'staff'},
+     {name:'이서아',role:'유진役',type:'cast',actorId:'a2'},
+     {name:'윤지호',role:'지훈役',type:'cast',actorId:'a8'},
+     {name:'김무대',role:'무대감독',type:'staff'},
+     {name:'박음향',role:'음향감독',type:'staff'},
+   ],
+   needRoles:[],
+   rehearsals:[
+     {n:1,date:'6/10 (수)',time:'19:00–22:00',place:'연습실',ok:5,no:0,conflict:false},
+     {n:2,date:'6/13 (토)',time:'14:00–18:00',place:'무대',ok:5,no:0,conflict:false},
+     {n:3,date:'6/16 (화)',time:'18:00–22:00',place:'무대 · 최종 런스루',ok:5,no:0,conflict:false},
+   ],
+   callsheet:{round:'6/18 (수) 개막 콜시트',place:'강남 시어터 큐브',rows:[
+     ['전체 집합','16:00','분장실'],['배우 메이크업','16:30','분장실'],['하우스 오픈','18:50','로비'],['공연 시작','19:30','무대'],
+   ]},
+   notices:[
+     {pin:true,from:'류성호 연출',t:'드디어 개막입니다! 모두 컨디션 관리 잘 하시고 무대에서 만나요.'},
+     {pin:false,from:'김무대',t:'개막 콜타임 16:00 엄수 부탁드려요.'},
+   ]},
+];
+
+/* 흐름 안내 스텝퍼 */
+const STEPS = [
+  {ic:'mega',lbl:'모집'},
+  {ic:'users',lbl:'팀빌딩'},
+  {ic:'venue',lbl:'대관'},
+  {ic:'cal',lbl:'리허설'},
+  {ic:'ticket',lbl:'공연'},
+];
+
+/* =========================================================================
+   GLOBAL NAV
+   ====================================================================== */
+const NAV = [
+  {id:'home',label:'홈',icon:'home'},
+  {id:'casting',label:'캐스팅',icon:'casting'},
+  {id:'venue',label:'대관',icon:'venue'},
+  {id:'production',label:'제작',icon:'prod'},
+  {id:'my',label:'마이',icon:'my'},
+];
+const BUILT = ['home','styleguide']; // 1단계에서 완성된 화면
+
+function renderNav(){
+  const route = currentRoute();
+  document.getElementById('tabbar').innerHTML = NAV.map(n=>`
+    <a href="#${n.id}" class="${route===n.id?'active':''}">
+      ${svg(n.icon,24)}<span>${n.label}</span>
+    </a>`).join('');
+  document.getElementById('topnav').innerHTML = NAV.slice(0,4).map(n=>`
+    <a href="#${n.id}" class="${route===n.id?'active':''}">${svg(n.icon,18)}${n.label}</a>`).join('');
+}
+
+/* =========================================================================
+   RENDER HELPERS (컴포넌트)
+   ====================================================================== */
+function posterGlyph(genre){
+  const g = genre==='concert'?'music':genre==='musical'?'sparkle':'masks';
+  return `<span class="glyph">${svg(g,96)}</span>`;
+}
+function ddayBadge(d){
+  return `<span class="badge badge--dday ${d<=3?'soon':''}">D-${d}</span>`;
+}
+function statusBadge(c){
+  if(c.closed) return `<span class="badge badge--closed">마감</span>`;
+  return `<span class="badge badge--dday ${c.dday<=3?'soon':''}">D-${c.dday}</span>`;
+}
+function genreBadge(genre){
+  const g=GENRE[genre];return `<span class="badge badge--${g.cls}">${g.ko}</span>`;
+}
+
+function castCard(c){
+  return `<a class="card card--cast" href="#casting/${c.id}">
+    <div class="poster ${GENRE[c.genre].cls}">
+      ${posterGlyph(c.genre)}
+      <div class="pmeta">${statusBadge(c)}<span class="badge" style="background:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(4px)">${c.region}</span></div>
+      <div class="ptitle">${c.title}</div>
+    </div>
+    <div class="body">
+      <div class="row gap-2" style="justify-content:space-between">
+        ${genreBadge(c.genre)}
+        <span class="t-micro" style="color:var(--ink-400)">배역 ${c.roles.length}</span>
+      </div>
+      <div class="troupe">${c.troupe}</div>
+      <div class="meta">
+        ${c.skills.map(s=>`<span class="tag">${s}</span>`).join('')}
+        ${isFreeJoin(c)?`<span class="tag" style="color:var(--success);box-shadow:0 0 0 1px var(--success-bg)">${JOIN_LABEL[c.join]}</span>`:`<span class="tag">${JOIN_LABEL[c.join]}</span>`}
+      </div>
+    </div>
+  </a>`;
+}
+
+function venueCard(v){
+  return `<a class="card card--venue" href="#venue/${v.id}">
+    <div class="poster ${GENRE[v.genre].cls}" style="aspect-ratio:16/10">
+      ${posterGlyph(v.genre)}
+      <div class="pmeta"><span class="badge" style="background:rgba(255,255,255,.22);color:#fff;backdrop-filter:blur(4px)">${v.region}</span></div>
+    </div>
+    <div class="body">
+      <div class="title">${v.name}
+        <span class="rating">${svgFill('star',13)}${v.rating}</span>
+      </div>
+      <div class="sub">${v.region} · ${v.seats}석</div>
+      <div class="equip">
+        ${v.equip.map(e=>`<span class="e" title="${e}">${svg(e,16)}</span>`).join('')}
+        <span class="grow"></span>
+        <span class="price">${v.price}<small>/시간</small></span>
+      </div>
+    </div>
+  </a>`;
+}
+
+function showCard(s){
+  return `<a class="card card--show" href="#show/${s.id}">
+    <div class="poster ${GENRE[s.genre].cls}">
+      ${posterGlyph(s.genre)}
+      <div class="pmeta">${genreBadge(s.genre)}</div>
+      <div class="ptitle">${s.title}</div>
+    </div>
+    <div class="body">
+      <div class="info">${svg('cal',13)} ${s.date}</div>
+      <div class="info">${svg('pin',13)} ${s.venue}</div>
+    </div>
+  </a>`;
+}
+
+/* =========================================================================
+   SCREEN: HOME
+   ====================================================================== */
+let homeGenreFilter = 'all';
+
+function viewHome(){
+  return `
+  <!-- search -->
+  <div class="searchpill" style="margin-top:var(--sp-4)" onclick="toast('검색은 준비 중이에요')">
+    ${svg('search',20)} 작품·공연장·배우 검색
+  </div>
+
+  <!-- HERO -->
+  <section class="hero" data-screen-label="Home Hero">
+    <div class="copy">
+      <span class="eyebrow"><span class="d"></span> 캐스팅부터 공연까지, 하나의 흐름</span>
+      <h1><span class="ln">무대로 가는 모든 길을</span><span class="ln"><em>하나로</em> 잇다</span></h1>
+      <p>배우 모집 · 공연장 대관 · 제작 협업까지 — 라이브 공연의 처음과 끝을 한 곳에서.</p>
+      <div class="cta">
+        <a class="btn btn--primary" href="#casting">${svg('casting',18)} 배우로 시작</a>
+        <a class="btn btn--ghost" href="#production">공연 만들기 ${svg('arrow',18)}</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 흐름 안내 스텝퍼 -->
+  <section class="section" style="padding-top:var(--sp-2)">
+    <div class="section-head">
+      <div><h2>하나의 흐름으로 잇다</h2><div class="sub">흩어진 5단계를 Stage Connect 한 곳에서</div></div>
+    </div>
+    <div class="stepper">
+      ${STEPS.map((s,i)=>`
+        <div class="step">
+          <div class="ic">${svg(s.ic,24)}</div>
+          <div class="lbl">${s.lbl}</div>
+          <div class="num mono">STEP ${i+1}</div>
+        </div>`).join('')}
+    </div>
+  </section>
+
+  <!-- 장르 필터 칩 -->
+  <div class="chiprow" style="margin-bottom:var(--sp-2)" id="homeChips">
+    ${genreChip('all','전체')}
+    ${genreChip('theater','연극')}
+    ${genreChip('musical','뮤지컬')}
+    ${genreChip('concert','콘서트')}
+  </div>
+
+  <!-- 추천 캐스팅 공고 -->
+  <section class="section">
+    <div class="section-head">
+      <div><h2>추천 캐스팅 공고</h2><div class="sub">지금 지원할 수 있는 무대</div></div>
+      <a class="more" href="#casting">전체보기 ${svg('arrow',14)}</a>
+    </div>
+    <div class="hscroll" id="homeCasting">
+      ${CASTINGS.slice(0,6).map(castCard).join('')}
+    </div>
+  </section>
+
+  <!-- 인기 공연장 -->
+  <section class="section" style="padding-top:0">
+    <div class="section-head">
+      <div><h2>인기 공연장</h2><div class="sub">테크 스펙까지 한눈에</div></div>
+      <a class="more" href="#venue">전체보기 ${svg('arrow',14)}</a>
+    </div>
+    <div class="hscroll">
+      ${VENUES.slice(0,6).map(venueCard).join('')}
+    </div>
+  </section>
+
+  <!-- 이번 주 공연 -->
+  <section class="section" style="padding-top:0">
+    <div class="section-head">
+      <div><h2>이번 주 공연</h2><div class="sub">티켓 예매 오픈</div></div>
+      <a class="more" href="#home">전체보기 ${svg('arrow',14)}</a>
+    </div>
+    <div class="showgrid">
+      ${SHOWS.map(showCard).join('')}
+    </div>
+  </section>
+
+  <!-- style guide entry -->
+  <section class="section" style="padding-top:0">
+    <a class="card" href="#styleguide" style="margin:0 var(--sp-4);padding:18px 20px;display:flex;align-items:center;gap:14px;">
+      <span style="width:46px;height:46px;border-radius:13px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none">${svg('sparkle',24)}</span>
+      <span style="flex:1">
+        <b style="font-size:15px;font-weight:800;letter-spacing:-.02em">디자인 시스템 보기</b>
+        <span style="display:block;font-size:13px;color:var(--ink-500);margin-top:2px">컬러·타이포·컴포넌트 키트</span>
+      </span>
+      ${svg('arrow',20)}
+    </a>
+  </section>
+  `;
+}
+
+function genreChip(g,label){
+  const cls = g==='all'?'chip--all':'chip--'+g;
+  const pressed = homeGenreFilter===g;
+  const dot = g==='all'?'':'<span class="gd"></span>';
+  return `<button class="chip ${cls}" aria-pressed="${pressed}" onclick="setHomeGenre('${g}')">${dot}${label}</button>`;
+}
+function setHomeGenre(g){
+  homeGenreFilter = g;
+  document.getElementById('homeChips').innerHTML =
+    genreChip('all','전체')+genreChip('theater','연극')+genreChip('musical','뮤지컬')+genreChip('concert','콘서트');
+  const list = g==='all'?CASTINGS.slice(0,6):CASTINGS.filter(c=>c.genre===g).slice(0,6);
+  document.getElementById('homeCasting').innerHTML = list.length
+    ? list.map(castCard).join('')
+    : `<div style="padding:30px 0;width:100%;text-align:center;color:var(--ink-400);font-size:14px">해당 장르 공고가 곧 추가돼요</div>`;
+}
+
+/* =========================================================================
+   SCREEN: STYLE GUIDE
+   ====================================================================== */
+function viewStyleGuide(){
+  const colors = [
+    ['브랜드 플럼','var(--brand)','#6E4F8E'],
+    ['연극','var(--theater)','#B64A41'],
+    ['뮤지컬','var(--musical)','#785096'],
+    ['콘서트','var(--concert)','#3C5B92'],
+    ['성공','var(--success)','#3E8E5F'],
+    ['주의','var(--warning)','#B47C2A'],
+    ['마감/오류','var(--danger)','#BF4940'],
+    ['잉크','var(--ink-900)','#1F1C18'],
+  ];
+  const types = [
+    ['display','t-display','무대의 활기'],
+    ['h1','t-h1','캐스팅 공고'],
+    ['h2','t-h2','이번 주 공연'],
+    ['h3','t-h3','배역 브레이크다운'],
+    ['body','t-body','한글 가독성 우선의 본문 텍스트입니다.'],
+    ['caption','t-cap muted','보조 설명 · 메타 정보'],
+    ['micro','t-micro muted','D-DAY · TAG'],
+  ];
+  const radii=[['sm',10],['md',14],['lg',20],['xl',28],['full',999]];
+  return `
+  <div class="sg">
+    <div class="sg-hero">
+      <h1>Stage Connect 디자인 시스템</h1>
+      <p>컬러풀 · 트렌디 — 2·3단계가 그대로 재사용하는 토큰 & 컴포넌트 키트</p>
+    </div>
+
+    <!-- COLOR -->
+    <div class="sg-block">
+      <h3>Color · 컬러 & 그라데이션</h3>
+      <div class="sw-grid">
+        ${colors.map(c=>`<div class="sw"><div class="chip-color" style="background:${c[1]}"></div><div class="meta"><b>${c[0]}</b><span class="mono">${c[2]}</span></div></div>`).join('')}
+      </div>
+    </div>
+
+    <!-- TYPE -->
+    <div class="sg-block">
+      <h3>Typography · Pretendard 계열</h3>
+      ${types.map(t=>`<div class="type-row"><span class="tg">${t[0]}</span><span class="${t[1]}">${t[2]}</span></div>`).join('')}
+    </div>
+
+    <!-- SPACING/RADIUS -->
+    <div class="sg-block">
+      <h3>Radius · 라운드</h3>
+      <div class="demo-grid">
+        ${radii.map(r=>`<div style="text-align:center"><div style="width:64px;height:64px;background:var(--grad-brand-soft);box-shadow:0 0 0 1.5px var(--line);border-radius:${r[1]}px"></div><div class="t-micro muted" style="margin-top:8px">${r[0]} · ${r[1]>900?'full':r[1]}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <!-- BUTTONS -->
+    <div class="sg-block">
+      <h3>Buttons</h3>
+      <div class="demo-grid">
+        <button class="btn btn--primary">Primary</button>
+        <button class="btn btn--tonal">Tonal</button>
+        <button class="btn btn--ghost">Ghost</button>
+        <button class="btn btn--dark">Dark</button>
+        <button class="btn btn--primary btn--sm">Small</button>
+        <button class="btn btn--ghost" disabled>Disabled</button>
+      </div>
+    </div>
+
+    <!-- CHIPS / SEGMENT -->
+    <div class="sg-block">
+      <h3>Chips · Segmented Tabs</h3>
+      <div class="demo-grid" style="margin-bottom:14px">
+        <span class="chip chip--all" aria-pressed="true">전체</span>
+        <span class="chip chip--theater"><span class="gd"></span>연극</span>
+        <span class="chip chip--musical"><span class="gd"></span>뮤지컬</span>
+        <span class="chip chip--concert"><span class="gd"></span>콘서트</span>
+      </div>
+      <div class="seg">
+        <button class="active">리스트</button>
+        <button>지도</button>
+      </div>
+    </div>
+
+    <!-- BADGES / TAGS -->
+    <div class="sg-block">
+      <h3>Badges · Tags</h3>
+      <div class="demo-grid">
+        <span class="badge badge--dday soon">D-2</span>
+        <span class="badge badge--dday">D-12</span>
+        <span class="badge badge--theater">연극</span>
+        <span class="badge badge--musical">뮤지컬</span>
+        <span class="badge badge--concert">콘서트</span>
+        <span class="badge badge--verified">${svg('check',12)} 인증</span>
+        <span class="badge badge--closed">마감</span>
+        <span class="badge badge--conflict">일정 충돌</span>
+      </div>
+      <div class="demo-grid" style="margin-top:12px">
+        <span class="tag">가창</span><span class="tag">무용</span><span class="tag" style="color:var(--success)">${svg('users',13)} 무료 참여</span>
+      </div>
+    </div>
+
+    <!-- CARDS -->
+    <div class="sg-block">
+      <h3>Cards</h3>
+      <div class="hscroll" style="padding-left:0;padding-right:0">
+        ${castCard(CASTINGS[1])}
+        ${venueCard(VENUES[0])}
+        ${showCard(SHOWS[0])}
+      </div>
+    </div>
+
+    <!-- FORM -->
+    <div class="sg-block">
+      <h3>Form Fields</h3>
+      <div class="field"><label>이름 <span class="req">*</span></label><input class="input" placeholder="홍길동"></div>
+      <div class="field"><label>지역</label><select class="select"><option>대학로</option><option>홍대</option><option>강남·신사</option></select></div>
+      <div class="field"><label>셀프테이프 (목업)</label><label class="filechip">${svg('upload',20)} 영상 업로드하기</label></div>
+    </div>
+
+    <!-- STATES -->
+    <div class="sg-block">
+      <h3>States · Skeleton · Empty</h3>
+      <div style="display:flex;gap:10px;margin-bottom:18px">
+        <div class="skeleton" style="width:90px;height:120px"></div>
+        <div style="flex:1">
+          <div class="skeleton" style="height:16px;width:70%;margin-bottom:8px"></div>
+          <div class="skeleton" style="height:13px;width:50%;margin-bottom:14px"></div>
+          <div class="skeleton" style="height:24px;width:40%"></div>
+        </div>
+      </div>
+      <div class="empty" style="padding:24px 0">
+        <div class="art">${svg('empty',44)}</div>
+        <h3>조건에 맞는 결과가 없어요</h3>
+        <p>필터를 조정하면 더 많은 무대를 만날 수 있어요.</p>
+        <button class="btn btn--tonal btn--sm">필터 초기화</button>
+      </div>
+    </div>
+
+    <button class="btn btn--primary btn--block" onclick="location.hash='home'">${svg('home',18)} 홈으로 돌아가기</button>
+  </div>`;
+}
+
+/* =========================================================================
+   SCREEN: COMING SOON (준비 중 — 2·3단계 자리)
+   ====================================================================== */
+function viewComing(route){
+  const n = NAV.find(x=>x.id===route) || {label:route,icon:'sparkle'};
+  const stageMap = {casting:'2단계',venue:'2단계',production:'3단계',my:'데모'};
+  return `
+  <div class="coming">
+    <div class="ph">${svg(n.icon,48)}</div>
+    <h2>${n.label} 화면 준비 중</h2>
+    <p>1단계는 디자인 시스템과 홈에 집중했어요. 이 화면은 다음 단계에서 같은 토큰으로 확장됩니다.</p>
+    <span class="tagpill">${svg('sparkle',14)} ${stageMap[route]||'다음 단계'}에서 공개</span>
+    <a class="btn btn--ghost" style="margin-top:22px" href="#home">${svg('home',18)} 홈으로</a>
+  </div>`;
+}
+
+/* =========================================================================
+   STAGE 2 — HELPERS
+   ====================================================================== */
+function gColor(g){return g==='theater'?'var(--theater)':g==='concert'?'var(--concert)':'var(--musical)';}
+function emptyState(kind){
+  return `<div class="empty"><div class="art">${svg('empty',44)}</div>
+    <h3>조건에 맞는 결과가 없어요</h3>
+    <p>필터를 조정하면 더 많은 ${kind==='venue'?'공연장':'공고'}를 만날 수 있어요.</p>
+    <button class="btn btn--tonal btn--sm" onclick="${kind==='venue'?'resetVenue()':'resetCast()'}">필터 초기화</button></div>`;
+}
+
+/* =========================================================================
+   SCREEN: CASTING LIST  (5.2)
+   ====================================================================== */
+let castState={tab:'all',region:'all',joins:[],soon:false,sort:'dday'};
+function castFiltered(){
+  let l=CASTINGS.slice();
+  if(castState.tab!=='all') l=l.filter(c=>c.genre===castState.tab);
+  if(castState.region!=='all') l=l.filter(c=>c.region===castState.region);
+  if(castState.joins.length) l=l.filter(c=>castState.joins.includes(c.join));
+  if(castState.soon) l=l.filter(c=>!c.closed&&c.dday<=5);
+  if(castState.sort==='dday') l.sort((a,b)=>(a.closed?999:a.dday)-(b.closed?999:b.dday));
+  else l.reverse();
+  return l;
+}
+function castRow(c){
+  return `<a class="cardrow cast ${c.closed?'dim':''}" href="#casting/${c.id}">
+    <div class="thumb poster ${GENRE[c.genre].cls}">${posterGlyph(c.genre)}</div>
+    <div class="info">
+      <div class="top">${statusBadge(c)}${genreBadge(c.genre)}</div>
+      <div class="ttl">${c.title}</div>
+      <div class="sub">${c.troupe} · ${c.region} · 배역 ${c.roles.length}</div>
+      <div class="foot">
+        ${c.skills.map(s=>`<span class="tag">${s}</span>`).join('')}
+        <span class="tag" style="margin-left:auto;color:${isFreeJoin(c)?'var(--success)':'var(--ink-500)'}">${JOIN_LABEL[c.join]}</span>
+      </div>
+    </div>
+  </a>`;
+}
+function castResultsHTML(){
+  const l=castFiltered();
+  if(!l.length) return emptyState('casting');
+  return `<div class="rescount">총 <b>${l.length}</b>건</div><div class="listcol">${l.map(castRow).join('')}</div>`;
+}
+function viewCastingList(){
+  const tabs=[['all','전체'],['theater','연극'],['musical','뮤지컬'],['concert','콘서트']];
+  return `
+  <div class="subhead">
+    <div class="seg-wrap"><div class="seg">
+      ${tabs.map(t=>`<button class="${castState.tab===t[0]?'active':''}" onclick="setCastTab('${t[0]}',this)">${t[1]}</button>`).join('')}
+    </div></div>
+    <div class="filterbar">
+      <select class="fselect" onchange="castState.region=this.value;drawCast()">
+        <option value="all">전체 권역</option>
+        ${['대학로','홍대','강남','신사'].map(r=>`<option ${castState.region===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+      ${[['free','무료'],['support','실비'],['share','분담'],['dues','회비']].map(j=>`<button class="fchip" aria-pressed="${castState.joins.includes(j[0])}" onclick="toggleJoin('${j[0]}',this)">${j[1]}</button>`).join('')}
+      <button class="fchip" aria-pressed="${castState.soon}" onclick="castState.soon=!castState.soon;this.setAttribute('aria-pressed',castState.soon);drawCast()">마감 임박</button>
+      <select class="fselect" onchange="castState.sort=this.value;drawCast()">
+        <option value="dday" ${castState.sort==='dday'?'selected':''}>마감 임박순</option>
+        <option value="new" ${castState.sort==='new'?'selected':''}>최신순</option>
+      </select>
+    </div>
+  </div>
+  <div class="page" style="padding-top:0"><div id="castResults">${castResultsHTML()}</div></div>`;
+}
+function setCastTab(g,btn){castState.tab=g;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');drawCast();}
+function drawCast(){const el=document.getElementById('castResults');if(el)el.innerHTML=castResultsHTML();}
+function resetCast(){castState={tab:'all',region:'all',joins:[],soon:false,sort:'dday'};render();}
+function toggleJoin(k,btn){const i=castState.joins.indexOf(k);if(i<0)castState.joins.push(k);else castState.joins.splice(i,1);btn.setAttribute('aria-pressed',castState.joins.includes(k));drawCast();}
+
+/* =========================================================================
+   SCREEN: CASTING DETAIL + APPLY  (5.3 ★ 배역 브레이크다운)
+   ====================================================================== */
+function viewCastingDetail(id){
+  const c=CASTINGS.find(x=>x.id===id); if(!c) return viewComing('casting');
+  const closed=c.closed;
+  let apps=ACTORS.filter(a=>a.fav===c.genre).slice(0,3);
+  if(apps.length<3) apps=apps.concat(ACTORS.filter(a=>!apps.includes(a)).slice(0,3-apps.length));
+  return `<div class="detail">
+    <div class="dhead">
+      <div class="dhero poster ${GENRE[c.genre].cls}">
+        ${posterGlyph(c.genre)}
+        <div class="topbtns">
+          <button class="iconbtn" onclick="history.back()">${svg('chevL',22)}</button>
+          <button class="iconbtn" onclick="toast('공유 시트 — 준비 중')">${svg('share',20)}</button>
+        </div>
+      </div>
+      <div class="htext">
+        <div class="row gap-2" style="flex-wrap:wrap">${statusBadge(c)}${genreBadge(c.genre)}<span class="tag">${c.region}</span></div>
+        <h1>${c.title}</h1>
+        <div style="margin-top:8px">
+          <div class="metarow">${svg('users',16)} ${c.troupe} · ${c.director.name} ${c.director.role}</div>
+          <div class="metarow">${svg('cal',16)} ${c.date}</div>
+          <div class="metarow">${svg('pin',16)} ${c.venue}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="block"><h3>작품 소개</h3><p class="syn">${c.synopsis}</p></div>
+
+    <div class="block">
+      <h3>${svg('users',18)} 배역 브레이크다운</h3>
+      <div class="rolehint">${svg('info',18)}<div><b>배역 단위로 지원하세요.</b> 작품 전체가 아니라 원하는 배역을 골라 바로 지원할 수 있어요 — Stage Connect만의 구조화 매칭입니다.</div></div>
+      <div class="rolelist">
+        ${c.roles.map((r,i)=>`<div class="role">
+          <div class="rtop"><div class="rname">${r.name}</div><span class="rcount">${r.count}명 모집</span></div>
+          <div class="rspec"><span class="sp">연령 <b>${r.age}</b></span><span class="sp">·</span><span class="sp">성별 <b>${r.gender}</b></span></div>
+          ${r.desc?`<p class="rdesc">${r.desc}</p>`:''}
+          <div class="skillrow">${r.skills.map(s=>`<span class="tag">${s}</span>`).join('')}</div>
+          <button class="btn ${closed?'btn--ghost':'btn--primary'} btn--sm btn--block" ${closed?'disabled':''} onclick="openApply('${c.id}',${i})">${closed?'모집 마감':'이 배역 지원하기'}</button>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <div class="block"><h3>공고 조건</h3>
+      <div class="condgrid">
+        <div class="cell"><div class="k">참여 방식</div><div class="v">${c.joinDetail}</div></div>
+        <div class="cell"><div class="k">리허설</div><div class="v">${c.rehearsal}</div></div>
+        <div class="cell"><div class="k">오디션</div><div class="v">${c.audition}</div></div>
+        <div class="cell"><div class="k">공연장</div><div class="v">${c.venue}</div></div>
+      </div>
+    </div>
+
+    <div class="block"><h3>연출</h3>
+      <div class="minicard">
+        <div class="ava" style="background:${gColor(c.genre)}">${c.director.name[0]}</div>
+        <div><div class="nm">${c.director.name}</div><div class="rl">${c.director.role} · ${c.director.bio}</div></div>
+      </div>
+    </div>
+
+    <div class="block"><h3>지원 현황</h3>
+      <div class="row gap-3" style="justify-content:space-between">
+        <div class="row">
+          <div class="avastack">${apps.map(a=>`<a class="a" style="background:${gColor(a.fav)}" href="#actor/${a.id}">${a.name[0]}</a>`).join('')}</div>
+          <span style="margin-left:11px;font-size:13.5px;color:var(--ink-600);font-weight:600">이미 ${closed?'24':'12'}명이 지원했어요</span>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="#actor/${apps[0].id}">프로필 보기</a>
+      </div>
+    </div>
+
+    ${closed?'':`<div class="actionbar">
+      <button class="iconbtn" style="box-shadow:0 0 0 1.5px var(--line)" onclick="toast('관심 공고에 담았어요')">${svg('heart',20)}</button>
+      <button class="btn btn--primary btn--block" onclick="openApply('${c.id}',0)">지원하기</button>
+    </div>`}
+  </div>`;
+}
+function openApply(id,idx){
+  const c=CASTINGS.find(x=>x.id===id); const r=c.roles[idx];
+  openSheet(`${c.title} 지원`,
+    `<div class="applyctx">
+       <div class="ac-role">${r.name} · ${r.count}명 모집</div>
+       ${r.desc?`<p class="ac-desc">${r.desc}</p>`:''}
+       <div class="ac-syn"><b>작품 소개</b><br>${c.synopsis}</div>
+       <div class="ac-meta">
+         <span>${svg('cal',13)} ${c.date}</span>
+         <span>${svg('clock',13)} 리허설 ${c.rehearsal}</span>
+         <span>${svg('users',13)} ${c.audition}</span>
+         <span>${svg('info',13)} ${c.joinDetail}</span>
+       </div>
+     </div>
+     <div class="field"><label>이름 <span class="req">*</span></label><input class="input" placeholder="실명을 입력하세요"></div>
+     <div class="field"><label>연락처 <span class="req">*</span></label><input class="input" type="tel" placeholder="010-0000-0000"></div>
+     <div class="field"><label>프로필</label><select class="select"><option>내 프로필 연결 (김도윤)</option><option>새 프로필로 지원</option></select></div>
+     <div class="field"><label>셀프테이프</label><label class="filechip">${svg('upload',20)} 영상 업로드 (목업)</label></div>
+     <div class="field" style="margin-bottom:4px"><label>감독에게 한마디</label><textarea class="input" rows="3" placeholder="짧은 자기소개나 지원 동기를 적어주세요"></textarea></div>`,
+    `<button class="btn btn--primary btn--block" onclick="submitDone('지원이 완료됐어요','감독이 확인하면 알림으로 알려드릴게요.')">지원서 제출</button>`);
+}
+
+/* shared 완료 처리 (제출 → 완료 상태 + 토스트, 저장 X) */
+function submitDone(title,desc){
+  const sheet=document.getElementById('sheet');
+  sheet.querySelector('.sheet-body').innerHTML=`<div class="done"><div class="check">${svg('checkbig',42)}</div>
+    <h3 style="font-size:18px;font-weight:800">${title}</h3>
+    <p class="muted" style="margin-top:8px;font-size:14px">${desc}<br><span style="font-size:12px">(프로토타입 — 실제 저장되지 않습니다)</span></p></div>`;
+  const foot=sheet.querySelector('.sheet-foot'); if(foot) foot.remove();
+  toast(title); setTimeout(closeSheet,1900);
+}
+
+/* =========================================================================
+   SCREEN: ACTOR PROFILE  (5.4)
+   ====================================================================== */
+function viewActor(id){
+  const a=ACTORS.find(x=>x.id===id); if(!a) return viewComing('actor');
+  return `<div class="detail">
+    <div class="dhero poster ${GENRE[a.fav].cls}" style="aspect-ratio:16/9">
+      ${posterGlyph(a.fav)}
+      <div class="topbtns"><button class="iconbtn" onclick="history.back()">${svg('chevL',22)}</button>
+      <button class="iconbtn" onclick="toast('공유 시트 — 준비 중')">${svg('share',20)}</button></div>
+    </div>
+    <div class="actorhead" style="margin-top:-44px;border-radius:24px 24px 0 0">
+      <div class="head" style="background:${gColor(a.fav)}">${a.name[0]}</div>
+      <h1>${a.name}${a.verified?`<span class="vbadge">${svg('check',13)}</span>`:''}</h1>
+      <div class="tl">${a.tagline}</div>
+      <div class="row gap-2" style="justify-content:center;margin-top:11px;flex-wrap:wrap">
+        <span class="tag">${svg('pin',13)} ${a.region}</span><span class="tag">${a.age}세 · ${a.gender}</span>
+        ${a.verified?`<span class="badge badge--verified">${svg('check',12)} 인증 배우</span>`:''}
+      </div>
+    </div>
+    <div class="block"><h3>기본 스펙</h3>
+      <div class="infogrid">
+        <div class="infocell"><div class="k">키</div><div class="v">${a.height}</div></div>
+        <div class="infocell"><div class="k">음역대</div><div class="v">${a.vocal}</div></div>
+      </div>
+    </div>
+    <div class="block"><h3>스킬</h3>
+      <div class="row gap-2" style="flex-wrap:wrap">${a.skills.map(s=>`<span class="tag" style="background:var(--grad-brand-soft);color:var(--brand-ink);box-shadow:none">${s}</span>`).join('')}</div>
+    </div>
+    <div class="block"><h3>${svg('video',18)} 데모릴</h3>
+      <div class="reelgrid">
+        ${Array.from({length:a.reels}).map((_,i)=>`<div class="reel poster ${GENRE[a.fav].cls}" onclick="toast('플레이어 — 준비 중')">${posterGlyph(a.fav)}<div class="play"><div class="pc">${svg('play',18)}</div></div><span class="cap">데모릴 ${i+1}</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="block"><h3>출연 이력</h3>
+      <div class="timeline">
+        ${a.history.map(h=>`<div class="titem"><div class="yr">${h[0]}</div><div class="tt">${h[1]}</div><div class="rl">${h[2]}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="actionbar">
+      <button class="iconbtn" style="box-shadow:0 0 0 1.5px var(--line)" onclick="toast('관심 배우에 담았어요')">${svg('heart',20)}</button>
+      <button class="btn btn--primary btn--block" onclick="openSuggest('${a.id}')">캐스팅 제안하기</button>
+    </div>
+  </div>`;
+}
+function openSuggest(id){
+  const a=ACTORS.find(x=>x.id===id);
+  openSheet(`${a.name}님께 캐스팅 제안`,
+    `<div class="field"><label>작품 / 배역</label><input class="input" placeholder="예: 해질녘, 정거장에서 - 준"></div>
+     <div class="field" style="margin-bottom:4px"><label>제안 메시지</label><textarea class="input" rows="4" placeholder="맡고 싶은 배역·가능한 일정·함께하고 싶은 이유를 알려주세요"></textarea></div>`,
+    `<button class="btn btn--primary btn--block" onclick="submitDone('제안을 보냈어요','배우가 수락하면 알림으로 알려드릴게요.')">제안 보내기</button>`);
+}
+
+/* =========================================================================
+   SCREEN: VENUE LIST  (5.5)
+   ====================================================================== */
+let venueState={view:'list',region:'all',stage:'all',sort:'rating'};
+function venueFiltered(){
+  let l=VENUES.slice();
+  if(venueState.region!=='all') l=l.filter(v=>v.region===venueState.region);
+  if(venueState.stage!=='all') l=l.filter(v=>v.stageType===venueState.stage);
+  if(venueState.sort==='rating') l.sort((a,b)=>b.rating-a.rating);
+  else l.sort((a,b)=>a.priceNum-b.priceNum);
+  return l;
+}
+function venueRow(v){
+  return `<a class="cardrow venue" href="#venue/${v.id}">
+    <div class="thumb poster ${GENRE[v.genre].cls}">${posterGlyph(v.genre)}</div>
+    <div class="info">
+      <div class="top"><span class="tag">${v.region}</span><span class="rating" style="margin-left:auto">${svgFill('star',13)} ${v.rating}</span></div>
+      <div class="ttl">${v.name}</div>
+      <div class="sub">${v.stageType} · ${v.seats}석 · 후기 ${v.reviews}</div>
+      <div class="foot">
+        <div class="equip">${v.equip.map(e=>`<span class="e">${svg(e,14)}</span>`).join('')}</div>
+        <span class="price">${v.price}<small>/시간</small></span>
+      </div>
+    </div>
+  </a>`;
+}
+function venueMapHTML(){
+  const pos={'대학로':[26,28],'홍대':[20,66],'강남':[72,70],'신사':[78,38]};
+  const l=venueFiltered();
+  const pins=l.map((v,i)=>{const p=pos[v.region]||[50,50];const x=Math.max(10,Math.min(90,p[0]+(i%3)*8-8));const y=Math.max(14,Math.min(82,p[1]+(Math.floor(i/3)%2)*13-6));
+    return `<a class="pin ${GENRE[v.genre].cls}" style="left:${x}%;top:${y}%" href="#venue/${v.id}"><span class="dot">${svg('venue',15)}</span><span class="lab">${v.name}</span></a>`;}).join('');
+  return `<div class="page" style="padding-top:0"><div class="mapmock">${pins}</div><div class="rescount" style="padding-top:14px;padding-left:0">지도는 정적 목업이에요 · 핀을 누르면 상세로 이동합니다</div></div>`;
+}
+function venueResultsHTML(){
+  if(venueState.view==='map') return venueMapHTML();
+  const l=venueFiltered();
+  if(!l.length) return emptyState('venue');
+  return `<div class="page" style="padding-top:0"><div class="rescount" style="padding-left:0">총 <b>${l.length}</b>곳</div><div class="listcol" style="padding:0">${l.map(venueRow).join('')}</div></div>`;
+}
+function viewVenueList(){
+  return `
+  <div class="subhead">
+    <div class="seg-wrap"><div class="seg">
+      <button class="${venueState.view==='list'?'active':''}" onclick="setVenueView('list',this)">${svg('filter',15)} 리스트</button>
+      <button class="${venueState.view==='map'?'active':''}" onclick="setVenueView('map',this)">${svg('map',15)} 지도</button>
+    </div></div>
+    <div class="filterbar">
+      <select class="fselect" onchange="venueState.region=this.value;drawVenue()">
+        <option value="all">전체 권역</option>
+        ${['대학로','홍대','강남','신사'].map(r=>`<option ${venueState.region===r?'selected':''}>${r}</option>`).join('')}
+      </select>
+      <select class="fselect" onchange="venueState.stage=this.value;drawVenue()">
+        <option value="all">전체 형태</option>
+        ${['프로시니엄','블랙박스','돌출무대','이동형'].map(s=>`<option ${venueState.stage===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <select class="fselect" onchange="venueState.sort=this.value;drawVenue()">
+        <option value="rating" ${venueState.sort==='rating'?'selected':''}>평점순</option>
+        <option value="price" ${venueState.sort==='price'?'selected':''}>가격 낮은순</option>
+      </select>
+    </div>
+  </div>
+  <div id="venueResults">${venueResultsHTML()}</div>`;
+}
+function setVenueView(v,btn){venueState.view=v;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');drawVenue();}
+function drawVenue(){const el=document.getElementById('venueResults');if(el)el.innerHTML=venueResultsHTML();}
+function resetVenue(){venueState={view:'list',region:'all',stage:'all',sort:'rating'};render();}
+
+/* =========================================================================
+   SCREEN: VENUE DETAIL + INQUIRY  (5.6 ★ 테크 스펙 시트)
+   ====================================================================== */
+let selectedDate=null;
+function calendarHTML(){
+  const y=2026,m=5;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const unavailable=[2,3,9,14,15,21,28];
+  let cells='';
+  for(let i=0;i<first;i++) cells+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const no=unavailable.includes(d); const sel=selectedDate===d;
+    cells+=`<div class="cal-day ${no?'no':'ok'} ${sel?'sel':''}" ${no?'':`onclick="selectDate(${d},this)"`}>${d}</div>`;
+  }
+  return `<div class="calendar">
+    <div class="chead"><b>2026년 6월</b><span class="muted" style="font-size:12px">예약 가능일 선택</span></div>
+    <div class="cal-grid">${['일','월','화','수','목','금','토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
+    <div class="cal-legend"><span><i style="background:var(--success-bg)"></i>가능</span><span><i style="background:var(--line)"></i>불가</span><span><i style="background:var(--brand)"></i>선택</span></div>
+  </div>`;
+}
+function selectDate(d,el){selectedDate=d;el.parentNode.querySelectorAll('.cal-day').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');toast(`6월 ${d}일 선택됨`);}
+
+function viewVenueDetail(id){
+  const v=VENUES.find(x=>x.id===id); if(!v) return viewComing('venue');
+  const full=!!v.tech; const cls=GENRE[v.genre].cls;
+  const pricing=full?v.pricing:[['시간당 요금',v.price+'원'],['최소 대관','4시간'],['청소비','별도 협의'],['주말 차등','+20%']];
+  const reviews=v.reviewList||[{n:'이용 단체',r:Math.round(v.rating),t:'위치와 시설 모두 만족스러웠습니다. 다음에 또 이용할게요.'}];
+  return `<div class="detail">
+    <div class="dhead">
+      <div class="dhero poster ${cls}" style="aspect-ratio:16/9">
+        ${posterGlyph(v.genre)}
+        <div class="topbtns"><button class="iconbtn" onclick="history.back()">${svg('chevL',22)}</button><button class="iconbtn" onclick="toast('공유 시트 — 준비 중')">${svg('share',20)}</button></div>
+      </div>
+      <div class="htext">
+        <div class="row gap-2" style="flex-wrap:wrap"><span class="tag">${v.region}</span><span class="rating">${svgFill('star',13)} ${v.rating}</span><span class="tag">후기 ${v.reviews}</span></div>
+        <h1>${v.name}</h1>
+        <div class="metarow" style="margin-top:8px">${svg('pin',16)} ${v.subway}</div>
+      </div>
+    </div>
+
+    <div class="block"><h3>사진</h3>
+      <div class="gallery" style="margin-left:-16px;margin-right:-16px">
+        ${['무대 전경','객석','로비','분장실'].map(cap=>`<div class="g poster ${cls}">${posterGlyph(v.genre)}<span class="cap">${cap}</span></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="block"><h3>기본 정보</h3>
+      <div class="infogrid">
+        <div class="infocell"><div class="k">객석</div><div class="v">${v.seats}석</div></div>
+        <div class="infocell"><div class="k">무대 형태</div><div class="v">${v.stageType}</div></div>
+        ${full?`<div class="infocell"><div class="k">무대 규격 (W×D×H)</div><div class="v" style="font-size:13.5px">${v.stageDim}</div></div>
+        <div class="infocell"><div class="k">천장고</div><div class="v">${v.ceiling}</div></div>`:''}
+      </div>
+      ${full?`<div class="metarow" style="margin-top:12px">${svg('users',16)} ${v.dressing}</div>`:''}
+    </div>
+
+    ${full?`<div class="block"><h3>${svg('bolt',18)} 테크 스펙 시트</h3>
+      <p class="muted" style="font-size:13px;margin:-4px 0 14px">일반 공간대여가 보여주지 않는 공연 특화 정보예요.</p>
+      <div class="specsheet">
+        <div class="shead">${svg('bolt',20)}<b>Technical Spec</b><span class="sub">${v.name}</span></div>
+        <div class="spectable">
+          <div class="srow"><div class="si">${svg('light',18)}</div><div><div class="sk">조명</div><div class="sv">${v.tech.light}</div></div></div>
+          <div class="srow"><div class="si">${svg('sound',18)}</div><div><div class="sk">음향</div><div class="sv">${v.tech.sound}</div></div></div>
+          <div class="srow"><div class="si">${svg('mic',18)}</div><div><div class="sk">무선 마이크</div><div class="sv">${v.tech.wireless}</div></div></div>
+          <div class="srow"><div class="si">${svg('video',18)}</div><div><div class="sk">영상</div><div class="sv">${v.tech.video}</div></div></div>
+          <div class="srow"><div class="si">${svg('piano',18)}</div><div><div class="sk">피아노</div><div class="sv">${v.tech.piano}</div></div></div>
+        </div>
+      </div></div>`:`<div class="block"><h3>${svg('bolt',18)} 테크 스펙</h3><div class="rolehint">${svg('info',18)}<div>상세 테크 스펙 시트(조명·음향·무대 장비)는 예약 문의 시 제공됩니다.</div></div></div>`}
+
+    <div class="block"><h3>가격 · 옵션</h3>
+      <div class="pricelist">
+        ${pricing.map(p=>`<div class="prow"><span class="pk">${p[0]}</span><span class="pv">${p[1]}</span></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="block"><h3>가용 캘린더</h3>${calendarHTML()}</div>
+
+    <div class="block"><h3>위치</h3>
+      <div class="mapmock" style="margin:0;height:190px"><span class="pin ${cls}" style="left:50%;top:54%"><span class="dot">${svg('venue',15)}</span><span class="lab">${v.name}</span></span></div>
+      <div class="metarow" style="margin-top:12px">${svg('pin',16)} ${v.region} · ${v.subway}</div>
+    </div>
+
+    <div class="block"><h3>후기 ${v.reviews}</h3>
+      <div class="reviewlist">
+        ${reviews.map(rv=>`<div class="review"><div class="rh"><div class="ava" style="background:${gColor(v.genre)}">${rv.n[0]}</div><div class="nm">${rv.n}</div><div class="st">${Array.from({length:rv.r}).map(()=>svgFill('star',13)).join('')}</div></div><div class="rt">${rv.t}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="actionbar">
+      <button class="iconbtn" style="box-shadow:0 0 0 1.5px var(--line)" onclick="toast('관심 공연장에 담았어요')">${svg('heart',20)}</button>
+      <div style="flex:1"><div style="font-weight:800;font-size:18px;line-height:1">${v.price}<small style="font-weight:600;font-size:11px;color:var(--ink-400)">/시간</small></div></div>
+      <button class="btn btn--primary" onclick="openInquiry('${v.id}')">예약 문의</button>
+    </div>
+  </div>`;
+}
+function openInquiry(id){
+  const v=VENUES.find(x=>x.id===id);
+  openSheet(`${v.name} 예약 문의`,
+    `<div class="field"><label>희망 날짜 <span class="req">*</span></label><input class="input" value="${selectedDate?`2026-06-${String(selectedDate).padStart(2,'0')}`:''}" placeholder="캘린더에서 선택 또는 직접 입력"></div>
+     <div class="field"><label>시간</label><div class="row gap-2"><input class="input" placeholder="시작 14:00"><input class="input" placeholder="종료 18:00"></div></div>
+     <div class="field"><label>용도</label><select class="select"><option>연극 공연</option><option>뮤지컬 공연</option><option>콘서트 / 라이브</option><option>리허설 / 연습</option></select></div>
+     <div class="field"><label>예상 인원</label><input class="input" type="number" placeholder="관객 + 스태프"></div>
+     <div class="field" style="margin-bottom:4px"><label>메시지</label><textarea class="input" rows="3" placeholder="필요한 장비나 조건을 알려주세요"></textarea></div>`,
+    `<button class="btn btn--primary btn--block" onclick="submitDone('문의가 전송되었어요','담당자 확인 후 견적서를 보내드릴게요. 보통 1영업일 이내 회신돼요.')">문의 전송</button>`);
+}
+
+/* =========================================================================
+   SCREEN: PRODUCTION WORKSPACE  (5.7 ★ 제작 lock-in)
+   ====================================================================== */
+function prodCard(p){
+  return `<a class="cardrow" href="#production/${p.id}" style="align-items:center">
+    <div class="thumb poster ${GENRE[p.genre].cls}" style="width:62px;aspect-ratio:1;border-radius:14px">${posterGlyph(p.genre)}</div>
+    <div class="info">
+      <div class="top">${genreBadge(p.genre)}<span class="ddaychip" style="margin-left:auto;font-size:11px;padding:3px 10px">개막 D-${p.dday}</span></div>
+      <div class="ttl">${p.title}</div>
+      <div class="sub">${p.venue} · 멤버 ${p.members.length}명</div>
+      <div class="progress" style="margin-top:10px"><div class="progressbar"><i style="width:${p.progress}%"></i></div></div>
+    </div>
+  </a>`;
+}
+function viewProductionList(){
+  return `<div class="page">
+    <div style="margin-bottom:18px">
+      <h1 class="t-h1">제작 협업</h1>
+      <p class="muted" style="margin-top:6px;font-size:14px">캐스팅이 끝나면 여기서 팀을 꾸리고 공연까지 함께 만들어요.</p>
+    </div>
+    <div class="listcol" style="padding:0">${PRODUCTIONS.map(prodCard).join('')}</div>
+    <div class="rolehint" style="margin-top:16px">${svg('info',18)}<div><b>리허설 캘린더와 콜시트</b>가 매일 팀을 다시 모이게 해요 — Stage Connect의 제작 lock-in이에요.</div></div>
+  </div>`;
+}
+
+let prodTab='team';
+function viewProduction(id){
+  const p=PRODUCTIONS.find(x=>x.id===id); if(!p) return viewComing('production');
+  prodTab='team';
+  const tabs=[['team','팀'],['schedule','일정'],['callsheet','콜시트'],['notice','공지']];
+  return `<div>
+    <div class="projhead">
+      <div class="pj-top">
+        <div class="row gap-2" style="flex-wrap:wrap">${genreBadge(p.genre)}<span class="tag">${p.venue}</span></div>
+        <button class="iconbtn" style="box-shadow:0 0 0 1.5px var(--line)" onclick="history.back()">${svg('chevL',20)}</button>
+      </div>
+      <h1>${p.title}</h1>
+      <div class="row gap-3" style="margin-top:10px"><span class="ddaychip">개막 D-${p.dday}</span><span class="metarow" style="padding:0">${svg('cal',15)} ${p.date}</span></div>
+      <div class="progress"><div class="pl"><span>제작 진행률</span><b>${p.progress}%</b></div><div class="progressbar"><i style="width:${p.progress}%"></i></div></div>
+    </div>
+    <div class="wtabs">${tabs.map(t=>`<button class="${t[0]==='team'?'active':''}" onclick="setProdTab('${t[0]}','${p.id}',this)">${t[1]}</button>`).join('')}</div>
+    <div class="page" id="prodBody">${teamHTML(p)}</div>
+  </div>`;
+}
+function setProdTab(t,id,btn){prodTab=t;btn.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const p=PRODUCTIONS.find(x=>x.id===id);document.getElementById('prodBody').innerHTML=prodTabHTML(p);}
+function prodTabHTML(p){return prodTab==='team'?teamHTML(p):prodTab==='schedule'?scheduleHTML(p):prodTab==='callsheet'?callsheetHTML(p):noticeHTML(p);}
+
+function teamHTML(p){
+  const cast=p.members.filter(m=>m.type==='cast'), staff=p.members.filter(m=>m.type==='staff');
+  const mem=m=>{
+    const inner=`<div class="ava" style="background:${gColor(p.genre)}">${m.name[0]}</div>
+      <div class="mi"><div class="nm">${m.name} <span class="typebadge ${m.type}">${m.type==='cast'?'배우':'스태프'}</span></div>
+        <div class="rl">${m.role}</div>
+        <div class="contact">${svg('info',12)} 연락처는 팀 멤버에게만 공개</div></div>
+      ${m.actorId?svg('arrow',18):''}`;
+    return m.actorId?`<a class="member" href="#actor/${m.actorId}">${inner}</a>`:`<div class="member">${inner}</div>`;
+  };
+  return `
+    <h3 class="t-h3" style="margin-bottom:12px">출연 (${cast.length})</h3>
+    <div class="listcol" style="padding:0;margin-bottom:${p.needRoles.length?'10px':'0'}">${cast.map(mem).join('')}</div>
+    ${p.needRoles.length?`<div class="listcol" style="padding:0">${p.needRoles.map(r=>`<div class="needcard">${svg('users',18)} ${r}<span class="nb">충원 필요</span></div>`).join('')}</div>`:''}
+    <h3 class="t-h3" style="margin:22px 0 12px">스태프 (${staff.length})</h3>
+    <div class="listcol" style="padding:0">${staff.map(mem).join('')}</div>
+    <h3 class="t-h3" style="margin:26px 0 12px">다음 단계</h3>
+    <div class="listcol" style="padding:0">
+      <a class="member" href="#venue"><div class="ava" style="background:var(--musical)">${svg('venue',20)}</div><div class="mi"><div class="nm">공연장 찾기</div><div class="rl">대관 목록에서 무대를 예약하세요</div></div>${svg('arrow',18)}</a>
+      ${p.showId
+        ?`<a class="member" href="#show/${p.showId}"><div class="ava" style="background:var(--concert)">${svg('ticket',20)}</div><div class="mi"><div class="nm">공연 페이지 보기</div><div class="rl">발행된 티켓 페이지로 이동</div></div>${svg('arrow',18)}</a>`
+        :`<div class="member" style="cursor:pointer" onclick="toast('공연 페이지 발행 — 준비 중')"><div class="ava" style="background:var(--concert)">${svg('ticket',20)}</div><div class="mi"><div class="nm">공연 페이지 발행</div><div class="rl">관객 모집용 티켓 페이지 만들기</div></div>${svg('arrow',18)}</div>`}
+    </div>`;
+}
+
+function miniCal(rdays,confDay){
+  const y=2026,m=6; // July
+  const first=new Date(y,m,1).getDay(); const days=new Date(y,m+1,0).getDate();
+  let cells='';
+  for(let i=0;i<first;i++) cells+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=days;d++){
+    const reh=rdays.includes(d), cf=confDay===d;
+    const style=cf?'background:var(--warning-bg);color:var(--warning);font-weight:800;':reh?'background:var(--grad-brand-soft);color:var(--brand-ink);font-weight:800;':'';
+    cells+=`<div class="cal-day" style="${style}">${d}</div>`;
+  }
+  return `<div class="calendar"><div class="chead"><b>2026년 7월</b><span class="muted" style="font-size:12px">리허설 캘린더</span></div>
+    <div class="cal-grid">${['일','월','화','수','목','금','토'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells}</div>
+    <div class="cal-legend"><span><i style="background:#EEE6F4"></i>리허설</span><span><i style="background:var(--warning-bg)"></i>일정 충돌</span></div></div>`;
+}
+function scheduleHTML(p){
+  const conf=p.rehearsals.find(r=>r.conflict);
+  const rdays=p.rehearsals.map(r=>parseInt(r.date.split('/')[1]));
+  const confDay=conf?parseInt(conf.date.split('/')[1]):null;
+  return `
+    ${conf?`<div class="warnbanner" style="margin-bottom:16px">${svg('info',18)}<div><b>일정 충돌 · ${conf.n}회차 (${conf.date})</b><br>멤버 ${conf.no}명이 불가로 표시했어요. 장소 변경 또는 일정 조정이 필요해요.</div></div>`:''}
+    ${miniCal(rdays,confDay)}
+    <h3 class="t-h3" style="margin:20px 0 12px">리허설 일정 (${p.rehearsals.length}회차)</h3>
+    <div class="listcol" style="padding:0">
+      ${p.rehearsals.map(r=>`<button class="rehearsal ${r.conflict?'conf':''}" onclick="toast('${r.n}회차 · ${r.date} ${r.time}')">
+        <span class="rn">${r.n}회</span>
+        <span class="ri"><span class="rd" style="display:block">${r.date} <span class="muted" style="font-weight:600">${r.time}</span></span><span class="rm" style="display:block">${r.place}</span></span>
+        <span class="av"><span class="okn" style="display:block">가능 ${r.ok}</span><span class="non" style="display:block">불가 ${r.no}</span></span>
+      </button>`).join('')}
+    </div>`;
+}
+function callsheetHTML(p){
+  const cs=p.callsheet;
+  return `<div class="callsheet">
+    <div class="cs-h"><b>${cs.round}</b><div class="p">${svg('pin',13)} ${cs.place}</div></div>
+    ${cs.rows.map(r=>`<div class="cs-row"><span class="who">${r[0]}</span><span class="tm">${r[1]}</span><span class="pl">${r[2]}</span></div>`).join('')}
+  </div>
+  <div class="rolehint" style="margin-top:14px">${svg('info',18)}<div>콜시트는 회차마다 배역·스태프의 호출 시간을 한 장으로 정리해요.</div></div>`;
+}
+function noticeHTML(p){
+  const pinned=p.notices.filter(n=>n.pin), msgs=p.notices.filter(n=>!n.pin);
+  return `
+    ${pinned.map(n=>`<div class="notice pin" style="margin-bottom:12px"><div class="nh"><span class="pinlab">고정</span><span class="frm">${n.from}</span></div><div class="nt">${n.t}</div></div>`).join('')}
+    <h3 class="t-h3" style="margin:18px 0 8px">그룹 메시지</h3>
+    <div>${msgs.map(n=>`<div class="msgprev"><div class="ava" style="background:${gColor(p.genre)}">${n.from[0]}</div><div class="mb"><div class="who">${n.from}</div>${n.t}</div></div>`).join('')}</div>
+    <div class="actionbar" style="margin-top:12px"><input class="input" placeholder="팀에게 메시지 보내기 (목업)" style="flex:1;height:44px"><button class="btn btn--primary" onclick="toast('메시지 전송 — 목업')">전송</button></div>`;
+}
+
+/* =========================================================================
+   SCREEN: SHOW · TICKET  (5.8)
+   ====================================================================== */
+let curSession=0, bookQty=[];
+function viewShow(id){
+  const s=SHOWS.find(x=>x.id===id); if(!s) return viewComing('show');
+  curSession=0; const cls=GENRE[s.genre].cls;
+  const castHTML=s.cast.map(c=>{const a=ACTORS.find(x=>x.id===c[0]);const nm=a?a.name:c[0];
+    const inner=`<div class="ava" style="background:${gColor(s.genre)}">${nm[0]}</div><div class="nm">${nm}</div><div class="rl">${c[1]}</div>`;
+    return a?`<a class="castmem" href="#actor/${a.id}">${inner}</a>`:`<div class="castmem">${inner}</div>`;}).join('');
+  return `<div class="detail">
+    <div class="dhead">
+      <div class="dhero poster ${cls}" style="aspect-ratio:4/5">
+        ${posterGlyph(s.genre)}
+        <div class="topbtns"><button class="iconbtn" onclick="history.back()">${svg('chevL',22)}</button><button class="iconbtn" onclick="openShare('${s.id}')">${svg('share',20)}</button></div>
+        <div class="ptitle" style="font-size:26px;left:16px;right:16px;bottom:16px">${s.title}</div>
+      </div>
+      <div class="htext">
+        <div class="row gap-2" style="flex-wrap:wrap">${genreBadge(s.genre)}<span class="tag">${s.rating}</span><span class="tag">${svg('clock',13)} ${s.runtime}</span></div>
+        <div style="margin-top:12px">
+          <div class="metarow">${svg('cal',16)} ${s.date}</div>
+          <div class="metarow">${svg('pin',16)} ${s.venue} · ${s.region}</div>
+        </div>
+      </div>
+    </div>
+    <div class="block"><h3>시놉시스</h3><p class="syn">${s.synopsis}</p></div>
+    <div class="block"><h3>출연 · 제작진</h3>
+      <div class="castgrid" style="margin-bottom:16px">${castHTML}</div>
+      <div class="condgrid">${s.crew.map(c=>`<div class="cell"><div class="k">${c[1]}</div><div class="v">${c[0]}</div></div>`).join('')}</div>
+    </div>
+    <div class="block"><h3>회차 선택</h3>
+      <div class="sessionchips">${s.sessions.map((ss,i)=>`<button class="schip" aria-pressed="${i===0}" onclick="pickSession(${i},this)">${ss}</button>`).join('')}</div>
+    </div>
+    <div class="block"><h3>좌석 등급</h3>
+      <div class="listcol" style="padding:0">${s.seats.map(g=>`<div class="seatgrade"><div><div class="sg-n">${g[0]}</div><div class="sg-left">잔여 ${g[2]}석</div></div><div class="sg-p">${g[1].toLocaleString()}원</div></div>`).join('')}</div>
+    </div>
+    <div class="block" style="border-top:none;padding-top:6px">
+      <div class="rolehint">${svg('share',18)}<div><b>공연 페이지가 곧 마케팅 채널이에요.</b> 링크 하나로 관객을 모으고, SNS로 바로 공유돼요.</div></div>
+    </div>
+    <div class="actionbar">
+      <button class="iconbtn" style="box-shadow:0 0 0 1.5px var(--line)" onclick="openShare('${s.id}')">${svg('share',20)}</button>
+      <button class="btn btn--primary btn--block" onclick="openBooking('${s.id}')">예매하기</button>
+    </div>
+  </div>`;
+}
+function pickSession(i,btn){curSession=i;btn.parentNode.querySelectorAll('.schip').forEach(b=>b.setAttribute('aria-pressed','false'));btn.setAttribute('aria-pressed','true');}
+function openBooking(id){
+  const s=SHOWS.find(x=>x.id===id); bookQty=s.seats.map(()=>0);
+  openSheet(`${s.title} 예매`,
+    `<div style="margin:-2px 0 16px"><span class="tag" style="background:var(--grad-brand-soft);color:var(--brand-ink);box-shadow:none">${svg('cal',13)} ${s.sessions[curSession]}</span></div>
+     <h3 class="t-h3" style="margin-bottom:6px">매수 선택</h3>
+     ${s.seats.map((g,i)=>`<div class="bookrow"><div><div style="font-weight:800;font-size:14.5px">${g[0]}</div><div style="font-size:12px;color:var(--ink-500)">${g[1].toLocaleString()}원 · 잔여 ${g[2]}</div></div>
+       <div class="qty"><button onclick="chgQty(${i},-1,'${s.id}')">−</button><span class="n" id="q${i}">0</span><button onclick="chgQty(${i},1,'${s.id}')">+</button></div></div>`).join('')}`,
+    `<div id="bookFoot">${bookingFootHTML(s)}</div>`);
+}
+function bookingFootHTML(s){
+  const total=s.seats.reduce((t,g,i)=>t+g[1]*bookQty[i],0);
+  const cnt=bookQty.reduce((a,b)=>a+b,0);
+  return `<div class="booktotal" style="margin-bottom:12px"><span>총 ${cnt}매</span><span class="amt">${total.toLocaleString()}원</span></div>
+    <button class="btn btn--primary btn--block" ${cnt===0?'disabled':''} onclick="submitDone('예매가 완료됐어요','${s.sessions[curSession]} · ${cnt}매 · 결제 ${total.toLocaleString()}원 (목업)')">결제하기</button>`;
+}
+function chgQty(i,d,id){const s=SHOWS.find(x=>x.id===id);bookQty[i]=Math.max(0,Math.min(s.seats[i][2],bookQty[i]+d));document.getElementById('q'+i).textContent=bookQty[i];document.getElementById('bookFoot').innerHTML=bookingFootHTML(s);}
+function openShare(id){
+  const s=SHOWS.find(x=>x.id===id)||{title:'Stage Connect'};
+  const items=[['카카오','#FAE100','#3C1E1E','sparkle'],['인스타','linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)','#fff','sparkle'],['X','#15131C','#fff','sparkle'],['링크 복사','var(--surface-2)','var(--ink-700)','share']];
+  openSheet('공유하기',
+    `<p class="muted" style="font-size:13.5px;margin:-2px 0 18px">공연 링크를 공유하면 그대로 관객 모집 채널이 돼요.</p>
+     <div class="sharegrid">${items.map(x=>`<button class="si" onclick="toast('${x[0]} 공유 — 목업');closeSheet()"><span class="ic" style="background:${x[1]};color:${x[2]};box-shadow:0 0 0 1px var(--line)">${svg(x[3],24)}</span>${x[0]}</button>`).join('')}</div>`,
+    '');
+}
+
+/* =========================================================================
+   SCREEN: MY (데모 · PWA 설치 안내)
+   ====================================================================== */
+function viewMy(){
+  return `<div class="page">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:8px">
+      <div style="width:60px;height:60px;border-radius:50%;background:var(--musical);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px">G</div>
+      <div><div style="font-weight:800;font-size:18px">게스트</div><div class="muted" style="font-size:13px">로그인 없이 둘러보는 중 · 데모</div></div>
+    </div>
+    <div class="installbanner" style="margin:18px 0">
+      <div class="ic">${svg('home',20)}</div>
+      <div class="tx"><b>홈 화면에 추가</b><span>앱처럼 전체화면으로 — 브라우저 메뉴에서 '홈 화면에 추가'</span></div>
+      <button class="btn btn--primary btn--sm" onclick="toast('홈 화면 설치 — PWA 앱 셸')">설치</button>
+    </div>
+    <h3 class="t-h3" style="margin:10px 0 12px">바로가기</h3>
+    <div class="listcol" style="padding:0">
+      <a class="member" href="#casting"><div class="ava" style="background:var(--theater)">${svg('casting',20)}</div><div class="mi"><div class="nm">내 지원 현황</div><div class="rl">지원한 캐스팅 공고 (데모)</div></div>${svg('arrow',18)}</a>
+      <a class="member" href="#production/p1"><div class="ava" style="background:var(--musical)">${svg('prod',20)}</div><div class="mi"><div class="nm">내 제작 프로젝트</div><div class="rl">참여 중인 워크스페이스</div></div>${svg('arrow',18)}</a>
+      <a class="member" href="#venue"><div class="ava" style="background:var(--concert)">${svg('venue',20)}</div><div class="mi"><div class="nm">관심 공연장</div><div class="rl">저장한 대관 후보 (데모)</div></div>${svg('arrow',18)}</a>
+      <a class="member" href="#styleguide"><div class="ava" style="background:var(--brand)">${svg('sparkle',20)}</div><div class="mi"><div class="nm">디자인 시스템</div><div class="rl">컬러·타이포·컴포넌트 키트</div></div>${svg('arrow',18)}</a>
+    </div>
+    <div class="rolehint" style="margin-top:18px">${svg('info',18)}<div>이 프로토타입은 로그인·저장이 없는 시드 데이터 데모예요. 제출은 완료 상태만 표시됩니다.</div></div>
+  </div>`;
+}
+
+/* =========================================================================
+   ROUTER (해시 기반 · #name 또는 #name/param)
+   ====================================================================== */
+function parseHash(){
+  const h=(location.hash||'#home').slice(1);
+  const [name,param]=h.split('/');
+  return {name:name||'home',param:param||null};
+}
+function currentRoute(){return parseHash().name;}
+function render(){
+  const {name,param}=parseHash();
+  const outlet=document.getElementById('outlet');
+  let html;
+  switch(name){
+    case 'home': html=viewHome();break;
+    case 'styleguide': html=viewStyleGuide();break;
+    case 'casting': html=param?viewCastingDetail(param):viewCastingList();break;
+    case 'venue': html=param?viewVenueDetail(param):viewVenueList();break;
+    case 'actor': html=viewActor(param);break;
+    case 'production': html=param?viewProduction(param):viewProductionList();break;
+    case 'show': html=viewShow(param);break;
+    case 'my': html=viewMy();break;
+    default: html=viewComing(name);
+  }
+  // 앱 셸: 콘텐츠만 교체
+  outlet.innerHTML=html;
+  outlet.scrollTop=0;
+  window.scrollTo(0,0);
+  renderNav();
+}
+window.addEventListener('hashchange',render);
+
+/* =========================================================================
+   TOAST · BOTTOM SHEET (컴포넌트 — 2·3단계 폼에서 사용)
+   ====================================================================== */
+let toastTimer;
+function toast(msg){
+  const wrap=document.getElementById('toastWrap');
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`${svg('check',20)}<span>${msg}</span>`;
+  wrap.innerHTML='';wrap.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.remove(),300);},2600);
+}
+function openSheet(title,bodyHtml,footHtml){
+  const sheet=document.getElementById('sheet');
+  sheet.innerHTML=`<div class="grab"></div>
+    <div class="sheet-head"><h3>${title}</h3>
+      <button class="iconbtn" onclick="closeSheet()" aria-label="닫기">${svg('close',22)}</button></div>
+    <div class="sheet-body">${bodyHtml}</div>
+    ${footHtml?`<div class="sheet-foot">${footHtml}</div>`:''}`;
+  document.getElementById('scrim').classList.add('open');
+  requestAnimationFrame(()=>sheet.classList.add('open'));
+  document.body.classList.add('scroll-lock');
+}
+function closeSheet(){
+  document.getElementById('sheet').classList.remove('open');
+  document.getElementById('scrim').classList.remove('open');
+  document.body.classList.remove('scroll-lock');
+}
+
+/* =========================================================================
+   PWA — manifest 자리 (앱 아이콘 · 테마컬러 · 스플래시 / 앱 셸 설치)
+   ====================================================================== */
+(function(){
+  const icon='data:image/svg+xml,'+encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512">'+
+    '<rect width="24" height="24" rx="5.4" fill="#6E4F8E"/>'+
+    '<g fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M7 6h10v3.4a5 5 0 0 1-10 0z"/><path d="M9.4 18h5.2M12 14.4V18"/></g></svg>');
+  const man={name:'Stage Connect',short_name:'Stage',description:'라이브 공연 캐스팅·대관·제작 마켓플레이스',
+    start_url:'.',display:'standalone',background_color:'#F4F2EC',theme_color:'#2B2230',
+    icons:[{src:icon,sizes:'512x512',type:'image/svg+xml',purpose:'any maskable'}]};
+  try{
+    const blob=new Blob([JSON.stringify(man)],{type:'application/manifest+json'});
+    const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(blob);document.head.appendChild(l);
+  }catch(e){}
+  const al=document.createElement('link');al.rel='apple-touch-icon';al.href=icon;document.head.appendChild(al);
+})();
+
+/* boot */
+render();
+</script>
+</body>
+</html>
